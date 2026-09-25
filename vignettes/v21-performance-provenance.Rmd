@@ -1,0 +1,70 @@
+---
+title: "Performance, provenance, and scaling"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Performance, provenance, and scaling}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Scaling without changing the scientific result
+
+The 0.9.0 performance layer is intentionally conservative. It records
+execution characteristics and adds chunking where chunking is algebraically
+identical to the unchunked operation.
+
+It does not introduce approximate raster interpolation, automatic spatial
+aggregation, implicit parallelism, or changed numerical tolerances.
+
+# Workflow profiling
+
+Every completed workflow step records:
+
+- elapsed wall-clock seconds;
+- returned object size in bytes;
+- object class;
+- dependency label.
+
+These values help locate expensive stages before the final 1.0 performance
+validation.
+
+```{r eval=FALSE}
+flow$timings
+flow$performance
+```
+
+# Spatial chunking
+
+Large `sf` geometry joins can use:
+
+```{r eval=FALSE}
+mapped <- climaterisk_map(
+  risk,
+  metric = "probability",
+  geometry = municipalities,
+  method = "join",
+  backend = "sf",
+  join_by = "geocodigo",
+  chunk_size = 5000L
+)
+```
+
+The same `match()` semantics are applied to each chunk. The option changes
+memory behavior, not the resulting metric.
+
+# Provenance
+
+Workflow and report objects retain a runtime fingerprint containing the R
+version, platform, and versions of installed core/optional packages relevant to
+the execution environment.
+
+The scientific objects themselves continue to store their original input
+hashes, threshold definitions, methods, backend information, scenario
+metadata, and uncertainty settings.
+
+# What remains for 1.0.0
+
+Performance profiling in 0.9.0 is diagnostic. The 1.0.0 release gate still
+requires runtime tests on the exact package tarball, quantitative validation,
+vignette rendering, and local profiling on representative spatial and ensemble
+workloads.

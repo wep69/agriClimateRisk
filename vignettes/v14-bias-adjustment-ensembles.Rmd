@@ -1,0 +1,97 @@
+---
+title: "Bias adjustment, ensembles, and uncertainty in climate-risk scenarios"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Bias adjustment, ensembles, and uncertainty in climate-risk scenarios}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Bias adjustment is optional
+
+`agriClimateRisk` does not assume that every climate-model analysis must be
+bias-adjusted. The default is `bias_adjustment = "none"`. When correction is
+requested, the method, variables, training period, backend and version are
+recorded.
+
+The training period must end before the future period begins. This prevents
+future-period information from entering the fitted correction.
+
+# R qmap backend
+
+```{r eval=FALSE}
+scenario_qm <- climaterisk_scenario(
+  reference_weather,
+  future_members,
+  maize,
+  hazards,
+  baseline_period = c("1991-01-01", "1995-12-31"),
+  future_period = c("2041-01-01", "2045-12-31"),
+  bias_adjustment = "qmap",
+  training_period = c("1991-01-01", "1995-12-31"),
+  scenario_metadata = list(
+    members = member_metadata,
+    qstep = 0.05,
+    wet_day_threshold = 0.1
+  ),
+  sowing_date = "02-01"
+)
+```
+
+The qmap route uses empirical quantile mapping by month and is marked in output
+metadata as not trend-preserving. It is therefore an explicit analyst choice,
+not an automatic preprocessing step.
+
+# Python xsdba backend
+
+```{r eval=FALSE}
+scenario_qdm <- climaterisk_scenario(
+  reference_weather,
+  future_members,
+  maize,
+  hazards,
+  baseline_period = c("1991-01-01", "1995-12-31"),
+  future_period = c("2041-01-01", "2045-12-31"),
+  bias_adjustment = "xsdba",
+  training_period = c("1991-01-01", "1995-12-31"),
+  scenario_metadata = list(
+    members = member_metadata,
+    xsdba_method = "QuantileDeltaMapping",
+    nquantiles = 20
+  ),
+  sowing_date = "02-01"
+)
+```
+
+Python and xsdba are optional. Version 0.6.0 uses Quantile Delta Mapping as the
+default xsdba method because it is designed to preserve modeled changes in
+quantiles better than ordinary empirical quantile mapping.
+
+# Physical consistency gate
+
+Temperature variables can be corrected independently by univariate methods,
+but the package refuses an adjusted member if Tmin exceeds Tmax. It likewise
+rejects negative precipitation and relative humidity outside 0 to 100 percent.
+These outcomes are not silently clipped or reordered.
+
+# Scenario-source variance
+
+```{r eval=FALSE}
+u_gcm <- climaterisk_uncertainty(
+  scenario_qdm,
+  method = "decompose",
+  sources = c("gcm", "member")
+)
+```
+
+For each requested source separately, the package partitions the total
+sum-of-squares into between-group and within-group components. The partition is
+exact for that source, but fractions from different sources are not additive
+when factors are correlated or nested.
+
+# Reproducibility
+
+The output keeps baseline/future periods, GCM/member/SSP labels, backend,
+training interval, bias settings, adjusted-weather provenance and member-level
+risk results. Large scenario studies should freeze inputs and run final
+validation locally using the exact package tarball intended for release.

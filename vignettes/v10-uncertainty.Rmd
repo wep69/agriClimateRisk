@@ -1,0 +1,24 @@
+---
+title: "Uncertainty Propagation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Uncertainty Propagation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Bootstrap
+
+The default bootstrap resampling unit in version 0.4.0 is the whole valid historical exposure or year. This avoids pretending that daily observations are independent replicates for annual/stage risk probabilities.
+
+## Monte Carlo
+
+Monte Carlo uncertainty requires explicit parameter distributions and a user-supplied recomputation function. Scientific bounds are checked after simulation. Draws outside declared bounds cause an error rather than silent clipping, because clipping changes the requested distribution.
+
+## Ensembles
+
+The ensemble route summarizes compatible result objects on common strata only. It keeps member-to-member spread separate from historical bootstrap uncertainty.
+
+## Reproducibility
+
+Every stochastic result records the seed, method, number of draws and uncertainty-source labels. Parallel execution remains disabled until cross-platform local validation is completed.

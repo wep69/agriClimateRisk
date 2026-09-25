@@ -1,0 +1,34 @@
+---
+title: "External phenology adapters: WOFOST, APSIM, DSSAT, PCSE and AquaCrop"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{External phenology adapters}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Adapter contracts
+
+`Rwofost` tables typically expose `date` and `DVS`, with useful state variables
+such as LAI and soil moisture. PCSE/WOFOST output similarly exposes `DVS` and
+can expose categorical `STAGE` plus daily states.
+
+APSIM Next Generation output is configured through Report nodes. The adapter
+therefore does not assume one universal crop-stage column: common Report names
+are detected, but `external$mapping` and `external$stage_map` remain the
+scientifically authoritative mapping.
+
+DSSAT stage codes are crop/model dependent. Consequently, numeric DSSAT
+outputs require an explicit stage map rather than a package-wide biological
+interpretation.
+
+AquaCrop-OSPy exposes `growth_stage` for irrigation/soil-moisture logic and
+crop-growth state tables. Version 0.7.0 requires an explicit mapping from those
+numeric values to `AcrCrop` stages.
+
+# File readers versus table adapters
+
+Existing data frames and CSV exports are imported natively. APSIM `.db/.out`
+files can optionally be read with `apsimx`; DSSAT native output files can
+optionally be read with package `DSSAT`; PCSE/AquaCrop Python objects can be
+converted through `reticulate`. None of these engines is a package dependency.

@@ -1,0 +1,17 @@
+---
+title: "Stage-specific historical agroclimatic risk"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Stage-specific historical agroclimatic risk}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Historical risk in 0.2.0 begins with event probability. Dynamic phenological windows define exposure. An exposure with missing information under the strict propagation policy is removed from the denominator instead of being labelled event-free.
+
+```{r, eval=FALSE}
+e <- climaterisk_extremes(weather, heat_hazard, crop=maize, stages=maize_stages)
+r <- climaterisk_probability(e, group_by=c("hazard_id","stage_id",".site_id"), method="wilson")
+```
+
+Occurrence probability, event severity and vulnerability metadata remain separate outputs. Numerical vulnerability-adjusted multihazard risk is intentionally deferred to later releases.

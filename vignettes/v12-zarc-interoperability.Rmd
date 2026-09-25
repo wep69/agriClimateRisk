@@ -1,0 +1,105 @@
+---
+title: "ZARC interoperability and planting-window comparison"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ZARC interoperability and planting-window comparison}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Scope
+
+`climaterisk_zarc()` imports and standardizes the Brazilian ZARC Tábua de
+Risco schema. It can read:
+
+- an offline schema-compatible teaching fixture;
+- a local CSV downloaded by the user;
+- a registered official MAPA resource when internet access is available.
+
+The package does not claim to reproduce the official ZARC methodology.
+
+# Official schema
+
+The MAPA data dictionary identifies fields for crop, crop season, crop code,
+cycle code, soil code, municipality IBGE geocode, state, municipality,
+management, climate class, ordinance, and planting periods `dec1` through
+`dec36`.
+
+Version 0.5.0 preserves the wide official-style record and also creates a long
+table with one row per decendio.
+
+# Offline fixture
+
+```{r eval=FALSE}
+z <- climaterisk_zarc(
+  source = "bundled",
+  crop = "MILHO_DEMO",
+  uf = "PB",
+  municipality = "MUNICIPIO_DEMO",
+  soil_class = "AD4",
+  cycle_group = "Grupo I",
+  season = "2026/2027"
+)
+```
+
+The bundled file is intentionally synthetic. Its crop names, municipality,
+geocode and ordinance identifiers are demo values and must never be interpreted
+as official recommendations.
+
+# Local official CSV
+
+```{r eval=FALSE}
+z <- climaterisk_zarc(
+  source = "file",
+  path = "dados-abertos-tabua-de-risco-safra-2026-2027.csv",
+  crop = "name from official file",
+  uf = "PB",
+  municipality = "Areia",
+  season = "2026/2027"
+)
+```
+
+The parser validates that all required fields and `dec1` through `dec36` are
+present.
+
+# Comparing a sowing analysis
+
+```{r eval=FALSE}
+z_cmp <- climaterisk_zarc(
+  source = "file",
+  path = "official-zarc.csv",
+  crop = "selected crop",
+  uf = "PB",
+  municipality = "selected municipality",
+  soil_class = "AD4",
+  cycle_group = "Grupo I",
+  season = "2026/2027",
+  compare = sowing_result
+)
+```
+
+The comparison requires filters that resolve to one ZARC row. Each package
+sowing date is converted to its calendar decendio.
+
+`window_inclusion_agreement` means only that:
+
+- the package date is feasible and the ZARC decendio is listed; or
+- the package date is infeasible and the ZARC decendio is not listed.
+
+This is a diagnostic comparison, not validation that the two methodologies are
+equivalent.
+
+# Current official resource
+
+At development time, MAPA published a 2026/2027 Tábua de Risco CSV in its open
+data portal under Creative Commons Attribution. The package registry stores the
+resource URL and season metadata, but online retrieval remains optional.
+
+# Safeguards
+
+1. Package-derived results are never labelled official ZARC.
+2. The bundled fixture is clearly non-official.
+3. The original risk-class field is retained.
+4. Unknown risk-class values are not forced into 20, 30 or 40 percent.
+5. Comparison requires one fully specified ZARC row.
+6. Online access is not required for package installation or teaching examples.

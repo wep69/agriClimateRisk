@@ -1,0 +1,17 @@
+---
+title: "Heat, frost and threshold events"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Heat, frost and threshold events}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+`AcrHazard` stores the scientific rule. `climaterisk_extremes()` applies that rule to weather or water-balance data and returns event timing, duration, peak and cumulative severity separately.
+
+```{r, eval=FALSE}
+h <- climaterisk_hazard("flowering heat", "heat", threshold=35, duration=2)
+e <- climaterisk_extremes(weather, h, crop=maize, stages=stages)
+```
+
+Frost uses minimum temperature. Harvest-rain hazards use precipitation. Multi-day runs never remove missing dates because doing so could create artificial event continuity.

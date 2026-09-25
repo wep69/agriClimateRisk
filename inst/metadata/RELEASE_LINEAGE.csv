@@ -1,0 +1,11 @@
+version,scope
+0.1.0,"weather, QC, S7 crop/plan, GDD/basic indices, thermal phenology, capabilities/doctor"
+0.2.0,"hazards, root-zone water balance, extremes, historical probability"
+0.3.0,"cycle completion, sowing/Pareto, cultivar/result comparison"
+0.4.0,"compound/sequential hazards, multivariate favorable/proxy rules, uncertainty"
+0.5.0,spatial risk and ZARC interoperability
+0.6.0,"climate scenarios, bias adjustment, scenario uncertainty"
+0.7.0,crop-model phenology/state adapters
+0.8.0,seasonal hindcast probabilistic verification
+0.9.0,"workflow, cache, profiling and reporting"
+1.0.0,"API freeze, release manifests, consolidated documentation and final validation gate"

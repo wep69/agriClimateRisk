@@ -1,0 +1,24 @@
+---
+title: "Weather, units, provenance, and non-destructive quality control"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Weather, units, provenance, and non-destructive quality control}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(agriClimateRisk)
+```
+
+```{r}
+d <- read.csv(system.file("extdata", "acr_demo_frost.csv", package="agriClimateRisk"))
+w <- climaterisk_weather(d, station="station",
+  variables=c(tmin="tmin",tmax="tmax",precip="precip"),
+  units=c(tmin="degC",tmax="degC",precip="mm"),
+  source="frozen synthetic frost fixture")
+q <- climaterisk_qc(w)
+summary(q)
+```
+
+QC does not alter the observations unless `action="repair"` is explicitly requested.

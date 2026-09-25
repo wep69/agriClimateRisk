@@ -1,0 +1,90 @@
+---
+title: "Climate scenarios and stage-aware agroclimatic risk"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Climate scenarios and stage-aware agroclimatic risk}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Scope
+
+Version 0.6.0 adds a scenario layer without changing the scientific definition
+of the crop or hazard between baseline and future periods. The primary rule is
+that climate change is evaluated by rerunning the same agronomic analysis under
+a different climate input, not by changing thresholds silently.
+
+`climaterisk_scenario()` accepts one reference `acr_weather` object and one or
+more named future model-member objects. GCM, member and SSP identifiers are
+stored separately in scenario metadata.
+
+# Scenario contract
+
+The returned object contains an S7 `AcrScenarioSpec` with:
+
+- baseline period;
+- future period;
+- GCM/member/SSP identifiers;
+- calendar;
+- bias-adjustment policy;
+- training period;
+- provenance.
+
+The package never converts a `360_day` model calendar silently to Gregorian
+dates. Inputs using incompatible calendars must be converted explicitly outside
+the scenario function with the method documented by the analyst.
+
+# Fixed-date hazard risk
+
+```{r eval=FALSE}
+scenario_heat <- climaterisk_scenario(
+  reference = reference_weather,
+  future = future_members,
+  crop = maize,
+  hazards = list(flowering_heat),
+  baseline_period = c("1991-01-01", "1995-12-31"),
+  future_period = c("2041-01-01", "2045-12-31"),
+  scenario_metadata = list(
+    scenario_id = "maize_ssp245",
+    members = member_metadata
+  ),
+  sowing_date = "02-01"
+)
+```
+
+The baseline is evaluated once. Every model member is evaluated independently,
+and only matching crop-stage risk strata are compared.
+
+# Sowing-window change
+
+```{r eval=FALSE}
+scenario_window <- climaterisk_scenario(
+  reference_weather,
+  future_members,
+  soybean,
+  hazards,
+  baseline_period = c("1991-01-01", "1995-12-31"),
+  future_period = c("2041-01-01", "2045-12-31"),
+  scenario_metadata = list(members = member_metadata),
+  sowing_dates = c("09-15", "10-01", "10-15", "11-01"),
+  completion_min = 0.80
+)
+```
+
+Window results retain dates gained, dates lost, dates retained, the change in
+number of feasible candidates, and Jaccard overlap. A smaller window is not
+summarized as a single risk score unless the original sowing analysis itself
+contains an explicitly requested score.
+
+# Ensemble agreement
+
+The `ensemble_agreement` table reports member count, mean and spread of future
+metrics, mean baseline-to-future change, and the fraction of members agreeing
+on the direction of change. Mixed direction is preserved as mixed rather than
+forced into a majority-only conclusion.
+
+# Interpretation
+
+Scenario output represents climate-conditioned agroclimatic risk under the
+supplied model ensemble and crop assumptions. It is not a crop-yield projection
+unless an external crop model or yield relationship is explicitly integrated.

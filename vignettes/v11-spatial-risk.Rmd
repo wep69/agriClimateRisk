@@ -1,0 +1,95 @@
+---
+title: "Spatial agroclimatic risk"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Spatial agroclimatic risk}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Purpose
+
+Version 0.5.0 adds spatialization of agroclimatic results without changing the
+scientific risk calculation. A map is a representation of already computed
+support. Missing spatial support is not interpreted as low risk.
+
+The core function is:
+
+```r
+climaterisk_map()
+```
+
+Two optional backends are supported:
+
+- `sf` for points and vector geometry joins;
+- `terra` for regular native grids.
+
+Spatial interpolation is deliberately disabled in 0.5.0. An interpolation
+method changes the support and uncertainty structure and therefore requires its
+own validation rather than being a plotting convenience.
+
+# Offline teaching grid
+
+```{r eval=FALSE}
+d <- read.csv(system.file(
+  "extdata", "acr_demo_spatial_risk.csv",
+  package = "agriClimateRisk"
+))
+```
+
+The file contains a deterministic 3 by 3 longitude-latitude grid with a
+synthetic heat-risk probability and lower/upper uncertainty bounds.
+
+# Vector points
+
+```{r eval=FALSE}
+m_sf <- climaterisk_map(
+  d,
+  metric = "heat_risk",
+  backend = "sf",
+  method = "native_grid"
+)
+summary(m_sf)
+```
+
+The returned `acr_map` records the CRS, coverage, backend and the fact that no
+interpolation was used.
+
+# Native raster grid
+
+```{r eval=FALSE}
+m_raster <- climaterisk_map(
+  d,
+  metric = "heat_risk",
+  backend = "terra",
+  method = "native_grid"
+)
+```
+
+When `lower` and `upper` are available, the raster output retains them as
+separate layers.
+
+# Joining results to geometry
+
+```{r eval=FALSE}
+m_join <- climaterisk_map(
+  d,
+  metric = "heat_risk",
+  geometry = municipality_geometry,
+  backend = "sf",
+  method = "join",
+  join_by = "site_id"
+)
+```
+
+Duplicate result keys are rejected because silently assigning several risk
+values to the same geometry would make the map ambiguous.
+
+# Scientific safeguards
+
+1. Mapping never recalculates the hazard or probability.
+2. No interpolation is automatic.
+3. Missing geometry remains missing.
+4. Uncertainty columns are retained when available.
+5. CRS transformations are explicit.
+6. A spatial layer does not create new independent observations.

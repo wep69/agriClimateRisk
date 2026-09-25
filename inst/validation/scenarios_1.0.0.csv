@@ -1,0 +1,71 @@
+scenario_id,scientific_question,seed,known_truth,expected_behavior,primary_test
+BALANCE_CLOSURE_001,Does the daily root-zone balance conserve water?,20260831,closure residual equals zero within numerical tolerance,max_abs_closure < 1e-10,test-balance.R
+MULTISITE_RESET_001,Is depletion state independent between sites?,20260831,each site starts from initial_depletion,site B must not inherit site A depletion,test-balance.R
+HEAT_RUN_001,Are consecutive heat days detected correctly?,20260831,one four-day event in fixture_weather at Tmax > 35 C and duration >= 2,n_events = 1 and duration = 4,test-extremes.R
+DATE_GAP_001,Can a missing date create a false run?,20260831,two hot observations separated by an absent day are not consecutive,n_events = 0 and exposure incomplete,test-extremes.R
+CROSS_YEAR_STAGE_001,Is a stage spanning New Year assigned to one crop replicate?,20260831,replicate year equals sowing year 2025,one stage exposure replicate,test-extremes.R
+ZERO_EVENT_PROB_001,Does probability retain zero-event groups?,20260831,k = 0 with valid n,probability = 0 with bounded Wilson interval,test-probability.R
+INVALID_EXPOSURE_001,Are incomplete exposures excluded from probability denominators?,20260831,date-gap exposure invalid,probability routine refuses absent valid denominator,test-probability.R
+RH_ROUTE_001,Are FAO56 humidity routes explicit?,20260831,RHmin/RHmax uses Eq17 and RHmean uses Eq19,diagnostic route metadata retained,test-balance.R
+CYCLE_COMPLETE_001,Does a known thermal cycle complete before the deadline?,20260831,constant 10 GDD per day reaches 300 GDD in 30 days,completion probability = 1 for 60-day deadline,test-completion.R
+CENSOR_END_001,Is an unresolved late-season exposure treated as censored?,20260831,weather ends before a 100-day deadline for the final sowing replicate,final replicate excluded from completion denominator,test-completion.R
+SOWING_PARETO_001,Does Pareto analysis reject a candidate with avoidable flowering heat?,20260831,February sowing has heat probability 1 while January and March have 0,February is dominated and not Pareto efficient,test-sowing.R
+CULTIVAR_COMPARE_001,Does cultivar comparison recover known completion contrast?,20260831,early cultivar completes by 60 days and late cultivar does not,late minus early completion probability = -1,test-compare.R
+EXPLICIT_WEIGHTS_001,Is weighted utility opt-in only?,20260831,weights NULL produces no utility values and explicit weights produce finite utilities,no implicit combined score,test-sowing.R
+DISEASE_RULE_001,Does the multivariate favorable-weather engine recover a known annual episode?,20260831,one four-day favorable episode per year in the frozen teaching fixture,three events with duration 4,test-multivariate-hazard.R
+LODGING_PROXY_001,Does the weather proxy recover a known rain plus gust episode?,20260831,one proxy episode per year in the frozen teaching fixture,three one-day proxy events,test-multivariate-hazard.R
+COMPOUND_CONCURRENT_001,Are overlapping component events matched only in common valid exposures?,20260831,two compound cases among five common exposures,compound probability = 0.4,test-compound.R
+COMPOUND_SEQUENTIAL_001,Is ordered drought followed by rain matched within the exact window?,20260831,two sequences within a 10-day window,two matched sequences,test-compound.R
+BOOTSTRAP_SEED_001,Are bootstrap draws reproducible with a frozen seed?,20260831,identical draws under repeated seed,draw tables are identical,test-uncertainty.R
+MONTE_CARLO_BOUNDS_001,Are scientifically invalid Monte Carlo draws rejected rather than clipped?,20260831,normal draws exceed declared bound,explicit bound error,test-uncertainty.R
+ENSEMBLE_SPREAD_001,Does ensemble spread retain only common comparable strata?,20260831,summary uses common strata only,no unmatched stratum enters summary,test-uncertainty.R
+SPATIAL_SF_001,Does point mapping preserve all nine observed support locations?,20260831,nine input locations with nine mapped values,mapped_geometries = 9 and no interpolation,test-map.R
+SPATIAL_TERRA_001,Does native-grid mapping recover the 3 by 3 regular grid?,20260831,nine regular grid cells and risk/lower/upper layers,ncell = 9 and nlyr = 3,test-map.R
+NO_INTERPOLATION_001,Can spatial interpolation occur implicitly?,20260831,interpolation is disabled in 0.5.0,method=interpolate errors explicitly,test-map.R
+ZARC_SCHEMA_001,Does the offline ZARC fixture satisfy the documented field contract?,20260831,one selected row has required identifiers and dec1 through dec36,36 long decendio rows,test-zarc.R
+ZARC_DECENDIO_001,Are month-day values assigned to the correct decendio boundaries?,20260831,"days 1-10, 11-20 and 21-end map to monthly thirds","01-10=1, 01-11=2, 01-20=2, 01-21=3, 12-31=36",test-zarc.R
+ZARC_COMPARE_001,Does sowing comparison preserve inclusion semantics without equivalence claims?,20260831,October demo date is listed and May demo date is not,two inclusion agreements and official_reproduction is FALSE,test-zarc.R
+ZARC_OFFLINE_001,Can bundled ZARC teaching examples run without internet access?,20260831,bundled fixture is local and non-official,source_metadata official = FALSE and no download call,test-zarc.R
+SCENARIO_ZERO_CHANGE_001,Does identical baseline/future risk produce zero delta?,20260831,matched risk probabilities are equal,all scenario delta values equal zero,test-scenario.R
+SCENARIO_WARMING_001,Does a controlled warming increase heat risk?,20260831,future Tmax crosses heat threshold while baseline does not,at least one future-minus-baseline heat-risk delta is positive,test-scenario.R
+BIAS_TRAIN_NO_LEAK_001,Can future data enter bias-adjustment training?,20260831,training period overlaps future period,explicit error before any adjustment,test-scenario.R
+CALENDAR_360_GUARD_001,Can 360_day be converted silently to Gregorian dates?,20260831,calendar is 360_day,explicit error requiring preprocessed documented conversion,test-scenario.R
+SOWING_SHIFT_001,Are future sowing-window additions and losses retained?,20260831,future heat changes candidate feasibility,window_change contains retained added lost dates and Jaccard overlap,test-scenario.R
+ENSEMBLE_AGREEMENT_001,Is direction agreement calculated across member-level changes?,20260831,member changes have controlled direction,n_members and direction_agreement retain member spread,test-scenario.R
+DECOMPOSE_GCM_001,Does source-wise variance decomposition close?,20260831,total SS equals between plus within SS for a source,between_variance + within_variance equals total_variance,test-scenario.R
+QMAP_OPTIONAL_001,Does optional qmap record leakage-safe diagnostics?,20260831,qmap is optional and training is historical only,backend diagnostics identify qmap when installed,test-scenario.R
+XSDBA_QDM_OPTIONAL_001,Is xsdba QDM optional and explicitly routed?,20260831,xsdba uses train-adjust and QuantileDeltaMapping by default,runtime test skipped unless reticulate xsdba xarray pandas are available,test-scenario.R
+CROPMODEL_RWOFOST_001,Rwofost DVS maps to explicit canonical stage intervals,20260831,four mapped stages and maturity complete,exact stage-date recovery,test-cropmodel-adapters.R
+CROPMODEL_APSIM_001,APSIM categorical stages map explicitly,20260831,four named phases mapped once,exact categorical mapping,test-cropmodel-adapters.R
+CROPMODEL_DSSAT_001,DSSAT YEAR/DOY and GSTD import without DSSAT runtime,20260831,dates reconstructed and four stages,date/stage recovery,test-cropmodel-adapters.R
+CROPMODEL_PCSE_001,PCSE matching stage labels plus DVS import,20260831,matching labels and DVS retained,state/date recovery,test-cropmodel-adapters.R
+CROPMODEL_AQUACROP_001,AquaCrop growth stage requires explicit mapping,20260831,numeric stage mapping plus states,mapping guard and recovery,test-cropmodel-adapters.R
+CROPMODEL_ORDER_001,Backward mapped stage progression is rejected,20260831,error,order violation detected,test-cropmodel-adapters.R
+CROPMODEL_OPTIONAL_001,Native table adapter works without external packages,20260831,core import has no mandatory crop-model dependency,optional dependency guard,test-cropmodel-adapters.R
+HINDCAST_PERFECT_001,Does a perfect probabilistic event forecast achieve Brier score 0 and AUC 1?,20260831,member event probabilities equal binary observations exactly,Brier score 0; Brier skill 1 when reference score is positive; AUC 1,test-forecast.R
+FAIR_BRIER_001,Is finite-ensemble sampling variance removed from the fair Brier score?,20260831,known probability and member count,fair case score equals BS minus p(1-p)/(m-1),test-forecast.R
+LOO_CLIM_001,Does climatology exclude the verifying case by default?,20260831,three observed cases with known leave-one-out prevalences,reference probabilities use only the other cases,test-forecast.R
+RELIABILITY_001,Do reliability bins conserve all verification cases?,20260831,fixed probabilities spanning bins,bin counts sum to number of cases and Wilson limits bound observed frequencies,test-forecast.R
+ROC_AUC_001,Does ROC/AUC recover perfect discrimination?,20260831,all event probabilities exceed all non-event probabilities,AUC equals 1,test-forecast.R
+COST_LOSS_001,Is economic value computed only from explicit cost and loss?,20260831,binary protective-action expense model,value columns are NA without cost_loss and finite when an admissible cost-loss pair is supplied,test-forecast.R
+HINDCAST_ALIGNMENT_001,Can a forecast case without an observed verification outcome enter skill estimates?,20260831,one forecast case is unmatched,explicit alignment error before scoring,test-forecast.R
+HINDCAST_DEGENERATE_001,Does ROC/AUC avoid false discrimination claims when only one outcome class exists?,20260831,all observed outcomes are zero,AUC is NA and Brier score remains defined,test-forecast.R
+WORKFLOW_ORDER_001,Does the workflow execute requested scientific layers in dependency order?,20260831,weather precedes stage/indices; extremes precede probability,graph contains completed steps with explicit dependencies,test-workflow.R
+WORKFLOW_CACHE_001,Does an identical workflow specification reuse only a matching validated cache entry?,20260831,"identical plan, flags, arguments, version and seed produce the same cache key",second execution returns cache hit,test-workflow.R
+WORKFLOW_CACHE_INVALIDATE_001,Does changing a scientific workflow setting invalidate cached output?,20260831,changing the requested index changes the workflow cache key,changed settings produce cache miss and different key,test-workflow.R
+WORKFLOW_SEED_001,Is the workflow seed frozen and propagated reproducibly?,19,same plan and seed give identical deterministic results,provenance records seed and repeated deterministic outputs match,test-workflow.R
+REPORT_MD_001,Can a technical report be produced without Pandoc or an external renderer?,20260831,native Markdown writing is sufficient,Markdown file is created with stored hazard threshold,test-report.R
+REPORT_NORECOMPUTE_001,Does reporting leave the scientific result object unchanged?,20260831,reporting is a pure view transformation,serialized input remains identical before and after report construction,test-report.R
+REPORT_ZARC_DISCLAIMER_001,Does a ZARC report preserve the non-equivalence disclaimer?,20260831,package comparison is planting-window inclusion agreement only,report states it is not an official reproduction of ZARC methodology,test-report.R
+REPORT_RENDERER_001,Does a missing explicitly requested renderer fail clearly?,20260831,Quarto is unavailable in the controlled test PATH,actionable renderer error; no silent output-format fallback,test-report.R
+SPATIAL_CHUNK_JOIN_001,Does chunked vector-key matching preserve unchunked spatial join semantics?,20260831,chunked and unchunked match return identical indices,mapped metric is identical for chunk_size NULL and finite chunk size,test-map.R
+API_FREEZE_001,Does the 1.0.0 namespace match the frozen public API?,20260831,4 S7 classes and 23 public functions,exact symbol match,test-api-freeze.R
+API_SIGNATURE_001,Are frozen public function signatures unchanged inside the release source?,20260831,23 function signatures recorded,source signatures match API manifest,test-api-freeze.R
+S3_REGISTRY_001,Do all registered S3 methods have implementations?,20260831,all registrations resolve to source methods,no orphan S3 registration,test-api-freeze.R
+DATA_MANIFEST_001,Are all frozen teaching/validation datasets unchanged?,20260831,17 files with exact row counts and hashes,all hashes match,test-api-freeze.R
+EXAMPLE_COVERAGE_001,Does every public function retain three agronomic examples?,20260831,23 scripts x 3 examples,69 examples present,test-api-freeze.R
+VIGNETTE_COVERAGE_001,Is the complete scientific workflow documented through release validation?,20260831,23 ordered vignettes,all expected vignette files present,static_validate.py
+VERSION_CONSISTENCY_001,"Do DESCRIPTION, package docs and build metadata identify version 1.0.0?",20260831,version 1.0.0 parent 0.9.0,cross-file version consistency,static_validate.py
+CANONICAL_TARBALL_001,Is final runtime validation performed on the exact tarball produced by R CMD build?,20260831,build precedes check and checked tarball is hashed,same immutable tarball is checked and archived,tools/final_release_validate.R
+CITATION_001,Does the release contain a package citation artifact?,20260831,Manual citation for package 1.0.0,citation file present and versioned,static_validate.py
+NO_NEW_API_001,Did 1.0.0 consolidate rather than expand the scientific API?,20260831,same 4 S7 classes and 23 functions,no new public analysis symbol,static_validate.py

@@ -1,0 +1,92 @@
+---
+title: "Probabilistic verification, reliability, discrimination, and decision value"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Probabilistic verification, reliability, discrimination, and decision value}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Brier score and finite-ensemble correction
+
+For forecast probability \(p\) and binary verifying outcome \(o\), the Brier
+score for one case is
+
+\[
+BS = (p-o)^2.
+\]
+
+When \(p\) is estimated from a finite ensemble of \(m>1\) exchangeable members,
+`agriClimateRisk` can apply the fair correction
+
+\[
+BS_{fair} = (p-o)^2 - \frac{p(1-p)}{m-1}.
+\]
+
+The correction removes the expected contribution of finite-ensemble sampling
+variance. Individual fair scores can be negative, so interpretation is based
+on averages across verification cases.
+
+Brier Skill Score is reported relative to the chosen climatological reference:
+
+\[
+BSS = 1 - \frac{BS_{forecast}}{BS_{reference}}.
+\]
+
+# Reliability is not discrimination
+
+The reliability table compares mean forecast probability with observed event
+frequency within fixed probability bins. Wilson intervals are supplied for the
+observed frequency, and `sharpness` records the fraction of cases in each bin.
+
+```{r eval=FALSE}
+skill$reliability
+```
+
+ROC diagnostics ask a different question: whether larger forecast
+probabilities discriminate events from non-events. `roc_auc = 0.5` indicates no
+discrimination and `roc_auc = 1` indicates perfect ordering. A forecast can
+have useful discrimination and poor calibration, or good reliability with
+little sharpness. Both attributes should therefore be inspected.
+
+# Calibration diagnostics
+
+Version 0.8.0 reports a logistic calibration intercept and slope when the
+sample is adequate and both event classes are represented. Ideal values are
+intercept 0 and slope 1. These are diagnostics only. The function does not
+recalibrate forecast probabilities.
+
+# Decision thresholds and explicit cost-loss assumptions
+
+A probability forecast only becomes a decision rule after a threshold is
+chosen. `climaterisk_forecast()` reports hit rate, false-alarm rate, precision,
+action rate and accuracy across user-defined thresholds.
+
+Economic value is calculated only if the user explicitly supplies action cost
+and event loss:
+
+```{r eval=FALSE}
+value <- climaterisk_forecast(
+  fc,
+  obs,
+  decision_thresholds = seq(0.2, 0.8, by = 0.1),
+  cost_loss = list(cost = 0.20, loss = 1.00)
+)
+```
+
+The implemented value model assumes that taking the protective action before
+an event completely avoids the specified loss. This is a deliberately narrow
+assumption. It is not a universal valuation of changing sowing date,
+irrigating, applying crop protection, or changing cultivar.
+
+# Interpretation hierarchy
+
+A recommended interpretation sequence is:
+
+1. verify that the agronomic event definition is scientifically appropriate;
+2. inspect hindcast sample size and member count;
+3. examine Brier and fair-Brier skill;
+4. inspect reliability and sharpness;
+5. inspect ROC/AUC discrimination;
+6. evaluate decision thresholds only with an explicit decision model;
+7. avoid claiming agronomic benefit from meteorological or probabilistic skill alone.

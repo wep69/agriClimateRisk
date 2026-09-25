@@ -1,0 +1,84 @@
+---
+title: "Seasonal hindcasts for stage-aware agroclimatic risk"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Seasonal hindcasts for stage-aware agroclimatic risk}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Why hindcasts are required
+
+Seasonal forecast quality cannot be inferred from a single forecast season.
+`agriClimateRisk` 0.8.0 evaluates retrospective ensemble forecasts against
+observed agroclimatic event outcomes. Each verification case should be produced
+with a forecast configuration comparable to the operational system being
+assessed.
+
+The object being verified is an agronomic event. Examples include flowering
+heat stress for a specified maize cultivar, frost during bean emergence, or a
+dry spell for a defined sowing date. The package does not interpret generic
+meteorological skill as crop-risk skill automatically.
+
+# Canonical hindcast table
+
+The member table contains one row per forecast member and case:
+
+```text
+case_id | member | hazard_id | stage_id | sowing_key | lead | occurred
+```
+
+The observation table contains one verifying outcome per case and stratum:
+
+```text
+case_id | hazard_id | stage_id | sowing_key | lead | observed
+```
+
+```{r eval=FALSE}
+fc <- read.csv(system.file(
+  "extdata", "acr_demo_hindcast.csv",
+  package = "agriClimateRisk"
+))
+obs <- read.csv(system.file(
+  "extdata", "acr_demo_hindcast_obs.csv",
+  package = "agriClimateRisk"
+))
+
+skill <- climaterisk_forecast(
+  fc,
+  obs,
+  group_by = c("hazard_id", "stage_id", "sowing_key", "lead")
+)
+```
+
+# Forecast probability
+
+For a verification case with \(m\) exchangeable members and \(k\) members in
+which the agronomic event occurs, the ensemble probability is
+
+\[
+\hat p = \frac{k}{m}.
+\]
+
+The member event definition should be frozen before verification. Changing a
+heat threshold, cultivar, stage definition, or sowing date changes the event
+being forecast and therefore defines a different verification problem.
+
+# Reference climatology without leakage
+
+The default reference is leave-one-out climatology. For case \(i\) among \(n\)
+observed cases,
+
+\[
+\hat p_{clim,-i} = \frac{\sum_j o_j - o_i}{n-1}.
+\]
+
+This prevents the verifying event itself from entering its reference
+probability. The distinction is most relevant when hindcast samples are short.
+
+# Small samples
+
+Version 0.8.0 does not hide small-sample limitations. Each score stratum
+contains `n_cases` and `sufficient_cases`, and `min_cases` controls the warning
+threshold. A large numerical skill score from a very short hindcast should not
+be interpreted as stable evidence of predictability.

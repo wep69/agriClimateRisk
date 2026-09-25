@@ -1,0 +1,55 @@
+Package: agriClimateRisk
+Type: Package
+Title: Stage-Aware Agroclimatic Risk Analysis for Crops
+Version: 1.0.0
+Authors@R: c(
+    person("Walter Esfrain", "Pereira",
+           email = "walterufpb@yahoo.com.br",
+           role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0003-1085-0191")),
+    person("Magali Haidee", "Pereira Martinez",
+           role = "aut",
+           comment = c(ORCID = "0009-0009-5419-959X"))
+    )
+Description: Provides auditable tools for agroclimatic risk analysis conditioned
+    on crop, cultivar, phenological stage, sowing decision, and climate
+    scenario. It standardizes weather data, performs non-destructive quality
+    control, defines validated crop, hazard, scenario, and analysis-plan
+    objects, computes thermal and basic climate indices, derives thermal-time
+    or externally supplied crop phenology, calculates daily crop root-zone
+    water balance, detects stage-aware single and compound hazards, estimates
+    historical risk and crop-cycle completion, evaluates sowing windows using
+    explicit constraints and Pareto dominance, propagates uncertainty, creates
+    spatial risk layers, imports and compares ZARC planting-risk tables,
+    compares reference and future climate ensembles with optional bias
+    adjustment, imports crop-model phenology and state outputs, verifies
+    probabilistic seasonal hindcasts, orchestrates auditable workflows, and
+    produces reproducible reports without recomputing scientific results. The
+    package preserves the separation among climate indicators, hazards,
+    vulnerability, and agronomic risk.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.3.0)
+Imports:
+    S7 (>= 0.2.2),
+    cli,
+    tibble,
+    vctrs
+Suggests:
+    apsimx,
+    chillR,
+    DSSAT,
+    extRemes,
+    knitr,
+    qmap,
+    reticulate,
+    rmarkdown,
+    Rwofost,
+    sf,
+    SPEI,
+    terra,
+    testthat (>= 3.0.0),
+    verification
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+LazyData: false

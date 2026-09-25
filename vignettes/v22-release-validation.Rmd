@@ -1,0 +1,39 @@
+---
+title: "Consolidated 1.0.0 release and validation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Consolidated 1.0.0 release and validation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+# Purpose
+
+Version 1.0.0 freezes the complete pre-1.0 public API. It does not add another scientific analysis family. Instead, it consolidates class/function contracts, examples, datasets, scenarios, documentation, provenance manifests and the final release gate.
+
+# Frozen API
+
+The public specification layer uses `AcrCrop`, `AcrHazard`, `AcrPlan`, and `AcrScenarioSpec`. Twenty-three exported functions cover weather/QC through reporting. The machine-readable API manifest is installed under `inst/metadata/API_MANIFEST_1.0.0.csv` in the source tree.
+
+# Scientific interpretation
+
+The package continues to keep climate indicators, hazards, crop-stage vulnerability, probability, uncertainty and decisions separate. The 1.0.0 release does not reinterpret a dry spell as root-zone water stress, favorable disease weather as disease incidence, a lodging proxy as a mechanistic failure probability, or ZARC agreement as official ZARC reproduction.
+
+# Reproducible release gate
+
+A release candidate is not the canonical tarball. The final sequence is:
+
+```{r}
+system2("R", c("CMD", "build", "agriClimateRisk"))
+system2("R", c("CMD", "check", "--as-cran", "agriClimateRisk_1.0.0.tar.gz"))
+```
+
+The same tarball must be archived with its SHA-256, session information, test logs and optional-backend results.
+
+# Optional integrations
+
+Core installation does not require spatial engines, Python, crop-model readers or report renderers. These integrations must be validated only in environments where they are intentionally available.

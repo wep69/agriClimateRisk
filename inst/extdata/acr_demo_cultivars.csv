@@ -1,0 +1,7 @@
+crop,cultivar,tbase,tupper,emergence_tt,vegetative_tt,flowering_tt,grain_fill_tt,maturity_tt,max_cycle_days
+maize,early_demo,10,30,50,150,200,250,300,120
+maize,late_demo,10,30,60,180,260,360,500,160
+common_bean,early_demo,10,30,40,120,180,240,300,110
+common_bean,late_demo,10,30,50,150,220,300,380,130
+soybean,short_cycle_demo,10,30,50,170,260,380,500,150
+soybean,long_cycle_demo,10,30,60,210,330,500,680,190

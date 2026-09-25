@@ -1,0 +1,88 @@
+---
+title: "Auditable workflows and validated caching"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Auditable workflows and validated caching}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Why a workflow layer exists
+
+`agriClimateRisk` analyses are deliberately modular. Weather, phenology, hazard
+detection, probability, completion, sowing decisions, uncertainty, and mapping
+remain separate objects. Version 0.9.0 adds `climaterisk_workflow()` to reduce
+repetitive plumbing without turning those scientific layers into a hidden
+monolith.
+
+The input is an `AcrPlan`, which already freezes the weather source, crop,
+hazards, candidate sowing dates, location/year filters, backend policy, seed,
+and optional uncertainty/scenario specifications.
+
+```{r eval=FALSE}
+plan <- climaterisk_plan(
+  weather,
+  crop = maize,
+  hazards = list(heat, dry_spell),
+  sowing_dates = c("01-15", "02-01", "02-15"),
+  seed = 20260831L
+)
+
+flow <- climaterisk_workflow(
+  plan,
+  completion = TRUE,
+  sowing = TRUE,
+  extremes = FALSE,
+  probability = FALSE,
+  stages = FALSE,
+  sowing_args = list(completion_min = 0.80)
+)
+```
+
+Every computed object remains available under `flow$results`.
+
+# Dependency gates
+
+The workflow rejects combinations that would create ambiguous or scientifically
+invalid execution. Examples include requesting probability without hazard
+detection, compound analysis without at least two hazards, sowing analysis
+without multiple candidate dates, or a root-zone water-stress hazard without
+explicit soil parameters.
+
+Water-balance parameters are supplied through `balance_args`. They are not
+inferred from climate alone.
+
+# Cache semantics
+
+Caching is opt-in:
+
+```{r eval=FALSE}
+flow <- climaterisk_workflow(
+  plan,
+  cache = TRUE,
+  cache_dir = "~/.cache/agriClimateRisk"
+)
+```
+
+The cache key contains the `AcrPlan` hash, selected steps, step-specific
+arguments, package version, and random seed. A change to a threshold, cultivar,
+sowing grid, soil parameter, or workflow setting therefore produces a
+different cache key.
+
+A cached object is accepted only when it is an `acr_workflow` carrying the
+expected key.
+
+# Performance metadata
+
+Version 0.9.0 records elapsed wall-clock time and returned object size for each
+step. These values are descriptive profiling data, not formal benchmarks.
+
+`chunk_size` can bound batches when many hazards are processed. The spatial
+`sf` join path can also match large geometry-key vectors in chunks. Chunking
+does not interpolate, aggregate, or approximate risk values.
+
+# Reproducibility
+
+Stochastic steps use the workflow seed unless they contain a more explicit
+step-level seed. The final workflow retains warnings, step graph, timings,
+cache metadata, runtime fingerprint, and all intermediate scientific objects.

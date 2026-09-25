@@ -1,0 +1,27 @@
+---
+title: "agriClimateRisk foundations and scientific separation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{agriClimateRisk foundations and scientific separation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(agriClimateRisk)
+```
+
+The package separates weather observations, indicators, hazards, crop vulnerability, probability, uncertainty, and risk. Version 1.0.0 consolidates the complete workflow from weather/QC and phenology through water balance, stage-aware single and compound hazards, sowing decisions, scenarios, forecast verification, auditable workflows, and reporting.
+
+```{r}
+p <- system.file("extdata", "acr_demo_tropical.csv", package = "agriClimateRisk")
+d <- read.csv(p)
+w <- climaterisk_weather(d,
+  station = "station",
+  variables = c(tmin="tmin", tmax="tmax", precip="precip"),
+  units = c(tmin="degC", tmax="degC", precip="mm"),
+  source = "deterministic teaching fixture")
+w
+climaterisk_qc(w)
+```

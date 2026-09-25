@@ -1,0 +1,81 @@
+---
+title: "Reproducible technical reporting"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproducible technical reporting}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Reports are views of existing results
+
+`climaterisk_report()` never reruns weather processing, phenology, hazard
+detection, scenario analysis, or uncertainty propagation. It reads the
+definitions and results already stored in an agriClimateRisk object.
+
+This distinction matters because a report should not silently change an
+analysis while it is being rendered.
+
+# Renderer-free Markdown
+
+Markdown is the minimum guaranteed reporting route:
+
+```{r eval=FALSE}
+report <- climaterisk_report(
+  result,
+  format = "md",
+  template = "technical",
+  language = "pt-BR",
+  output_file = "risk-report.md"
+)
+```
+
+This route requires neither Pandoc nor LaTeX.
+
+# HTML, PDF, and DOCX
+
+For richer formats, `renderer="auto"` prefers an available Quarto executable
+and otherwise uses the optional `rmarkdown` package.
+
+```{r eval=FALSE}
+html <- climaterisk_report(
+  workflow,
+  format = "html",
+  template = "technical"
+)
+```
+
+PDF generation additionally depends on a working TeX environment. A missing
+renderer produces an actionable error rather than silently changing output
+format.
+
+# Scientific safeguards
+
+Reports include stored hazard thresholds and provenance when available.
+Specialized templates also preserve important interpretation boundaries.
+
+The ZARC comparison template states that planting-window inclusion agreement
+is not an official reproduction of ZARC methodology.
+
+Scenario reports retain the distinction between the baseline definitions and
+the estimated climate-driven change.
+
+Forecast reports retain the warning that probabilistic skill is not
+automatically agronomic or economic value.
+
+# Source-only preparation
+
+For reproducible pipelines that use an external document system, set
+`render=FALSE`:
+
+```{r eval=FALSE}
+src <- climaterisk_report(
+  result,
+  format = "docx",
+  render = FALSE
+)
+
+writeLines(src$source, "prepared-report.md")
+```
+
+No external renderer is called in this mode.

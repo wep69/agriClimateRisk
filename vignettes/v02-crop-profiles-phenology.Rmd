@@ -1,0 +1,30 @@
+---
+title: "Validated crop profiles and thermal-time phenology"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Validated crop profiles and thermal-time phenology}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(agriClimateRisk)
+```
+
+```{r}
+d <- read.csv(system.file("extdata", "acr_demo_tropical.csv", package="agriClimateRisk"))
+w <- climaterisk_weather(d, station="station",
+  variables=c(tmin="tmin",tmax="tmax",precip="precip"),
+  units=c(tmin="degC",tmax="degC",precip="mm"))
+
+maize <- climaterisk_crop(
+  "maize", "early-demo",
+  stages=data.frame(
+    stage_id=c("emergence","vegetative","flowering","grain_fill","maturity"),
+    thermal_end=c(90,650,800,1250,1550)),
+  thermal=list(tbase=10,tupper=35),
+  source="demonstration parameters only")
+
+ph <- climaterisk_stage(w, maize, "02-01")
+head(summary(ph))
+```

@@ -1,0 +1,20 @@
+{
+  "package": "agriClimateRisk",
+  "version": "1.0.0",
+  "parent_version": "0.9.0",
+  "snapshot_type": "release_candidate_source",
+  "runtime_validation": "NOT RUN",
+  "static_validation": "PASS",
+  "created_date": "2026-08-31",
+  "new_exports": [],
+  "new_s7_classes": [],
+  "new_result_classes": [],
+  "new_datasets": [],
+  "public_s7_classes": 4,
+  "public_functions": 23,
+  "api_manifest_sha256": "842161a6d4a3faad87c6f084eefdb70835b930129dd72886ab21ec8836832eec",
+  "parent_snapshot_sha256": "bb474c72420ba28a23e9ad2989a497b878a5f1ea4f038d8db6e03c248d037cac",
+  "release_policy": "canonical tarball only after local R CMD build and check on the same immutable tarball",
+  "static_validation_date": "2026-08-31",
+  "source_release_candidate": "SEALED_AFTER_MANIFEST"
+}

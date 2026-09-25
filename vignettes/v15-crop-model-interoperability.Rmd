@@ -1,0 +1,25 @@
+---
+title: "Crop-model interoperability"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Crop-model interoperability}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Version 0.7.0 activates the Tier C phenology route in `climaterisk_stage()`.
+The package imports outputs; it does not run or reproduce crop models.
+
+Supported adapter labels are `rwofost`, `apsim`, `dssat`, `pcse`, and
+`aquacrop`, plus a `canonical` table route. All adapters standardize model
+outputs to the same `acr_stage` contract, preserving the original model name,
+source, mapping, external hash, and selected daily states.
+
+For continuous development indices such as WOFOST/PCSE DVS, the analyst must
+supply explicit development intervals mapped to the `AcrCrop` stage vocabulary.
+For categorical outputs, an explicit named stage map is preferred whenever the
+external labels differ from the crop stage IDs.
+
+This design prevents an APSIM phase name, DSSAT stage code, AquaCrop growth
+stage, or WOFOST DVS value from being silently reinterpreted as the same
+biological stage.

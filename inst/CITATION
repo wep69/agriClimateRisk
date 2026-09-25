@@ -1,0 +1,12 @@
+citHeader("To cite agriClimateRisk in publications, use:")
+
+bibentry(
+  bibtype = "Manual",
+  title = "agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops",
+  author = c(
+    person("Walter Esfrain", "Pereira"),
+    person("Magali Haidee", "Pereira Martinez")
+  ),
+  year = "2026",
+  note = "R package version 1.0.0"
+)

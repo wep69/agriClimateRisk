@@ -1,0 +1,24 @@
+---
+title: "Compound and Sequential Agroclimatic Hazards"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Compound and Sequential Agroclimatic Hazards}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Scientific objective
+
+Version 0.4.0 separates marginal hazard occurrence from compound occurrence. A compound event is evaluated only where every component hazard has a valid exposure.
+
+## Concurrent hazards
+
+Use `climaterisk_compound(..., relation = "concurrent")` after single-hazard detection. The native engine matches overlapping intervals and reports the empirical joint probability separately from each marginal probability.
+
+## Sequential hazards
+
+Sequential hazards require an explicit order and a maximum gap. This supports questions such as a dry spell followed by intense rainfall. The direction of the sequence is scientifically meaningful and is never inferred from labels.
+
+## Copulas
+
+The 0.4.0 core does not activate copula fitting. Empirical compound-event output is available, while any future copula backend must undergo separate quantitative validation before becoming an optional engine.

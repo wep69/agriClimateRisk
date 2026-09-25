@@ -1,0 +1,20 @@
+---
+title: "Disease-Favorable Weather and Lodging Proxies"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Disease-Favorable Weather and Lodging Proxies}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Disease-favorable periods
+
+`disease_favorable` hazards use explicit multivariate clauses. A rule may combine temperature range, relative humidity and leaf-wetness duration. The output means that the weather rule was satisfied. It is not disease incidence, infection probability or yield loss unless a separately validated epidemiological model is supplied in a later extension.
+
+## Lodging proxy
+
+`lodging_proxy` can combine rainfall and wind or gust thresholds. The result is deliberately labelled as a weather proxy. Mechanistic lodging also depends on plant morphology, stem strength, root anchorage and soil conditions, so weather-only output must not be presented as a mechanistic lodging probability.
+
+## Provenance
+
+The hazard object preserves the clauses and a reference or user-rule label. Thresholds are never hidden package defaults for these two multivariate hazard families.
