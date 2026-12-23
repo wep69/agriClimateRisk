@@ -7,10 +7,16 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Why hindcasts are required
 
 Seasonal forecast quality cannot be inferred from a single forecast season.
-`agriClimateRisk` 0.8.0 evaluates retrospective ensemble forecasts against
+`agriClimateRisk` evaluates retrospective ensemble forecasts against
 observed agroclimatic event outcomes. Each verification case should be produced
 with a forecast configuration comparable to the operational system being
 assessed.
@@ -34,7 +40,7 @@ The observation table contains one verifying outcome per case and stratum:
 case_id | hazard_id | stage_id | sowing_key | lead | observed
 ```
 
-```{r eval=FALSE}
+```{r}
 fc <- read.csv(system.file(
   "extdata", "acr_demo_hindcast.csv",
   package = "agriClimateRisk"
@@ -78,7 +84,15 @@ probability. The distinction is most relevant when hindcast samples are short.
 
 # Small samples
 
-Version 0.8.0 does not hide small-sample limitations. Each score stratum
+Small-sample limitations are not hidden. Each score stratum
 contains `n_cases` and `sufficient_cases`, and `min_cases` controls the warning
 threshold. A large numerical skill score from a very short hindcast should not
 be interpreted as stable evidence of predictability.
+
+```{r}
+summary(skill)
+```
+
+Skill is reported per stratum with its case count; a large score
+from a short hindcast is not stable evidence of predictability,
+and meteorological skill is not automatically crop-risk skill.

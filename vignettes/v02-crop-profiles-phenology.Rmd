@@ -28,3 +28,10 @@ maize <- climaterisk_crop(
 ph <- climaterisk_stage(w, maize, "02-01")
 head(summary(ph))
 ```
+
+Stage boundaries are thermal-time intervals declared by the analyst
+(`thermal_end`, with `tbase`/`tupper`); the package does not supply
+cultivar parameters. The summary shows when each stage occurred in
+each historical season, which is the exposure window every later
+hazard probability is conditioned on. Parameters here are
+demonstration values, not a cultivar recommendation.

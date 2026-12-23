@@ -7,11 +7,17 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Version 0.2.0 deliberately separates a meteorological dry spell from crop root-zone water stress. A dry spell is detected from precipitation runs. Water stress is derived from depletion, total available water, readily available water and the stress coefficient.
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
+The package deliberately separates a meteorological dry spell from crop root-zone water stress. A dry spell is detected from precipitation runs. Water stress is derived from depletion, total available water, readily available water and the stress coefficient.
 
 The native balance follows the FAO-56 crop-coefficient/depletion logic. FAO-56 Penman-Monteith is only used when radiation, temperature, humidity or actual vapour pressure, wind and location/elevation inputs are available. RHmax/RHmin is preferred when available; RHmean is accepted through the less-preferred FAO-56 Eq. 19 route and recorded in diagnostics. Hargreaves and supplied ET0 are explicit alternatives, not silent fallbacks.
 
-```{r, eval=FALSE}
+```{r}
 w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv", package="agriClimateRisk"))
 w <- climaterisk_weather(w0, station="station", lon="lon", lat="lat",
  variables=c(tmin="tmin",tmax="tmax",precip="precip",rh="rh",wind="wind",radiation="radiation"),
@@ -21,3 +27,14 @@ crop <- climaterisk_crop("maize", "demo",
  thermal=list(tbase=10,tupper=35), water=list(kc=1.05,p=.5,root_depth_m=1), source="teaching")
 b <- climaterisk_balance(w,crop,list(theta_fc=.30,theta_wp=.15,elevation_m=600),et0="fao56_pm")
 ```
+
+```{r}
+summary(b)
+plot(b)
+```
+
+Read the trajectory as stored depletion relative to total/readily
+available water (RAW/TAW) with the stress coefficient `Ks`; `NA`
+breaks the line rather than being interpolated. A dry spell
+(precipitation run) and root-zone water stress (depletion) are
+different hazards and are reported separately.

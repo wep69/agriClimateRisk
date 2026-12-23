@@ -1,0 +1,250 @@
+---
+title: "Bayesian stage risk and new techniques (Fase 3)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Bayesian stage risk and new techniques (Fase 3)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4.2)
+```
+
+# Purpose and data declaration
+
+This vignette executes the Fase 3 layer end to end: beta-binomial Bayesian
+stage risk, non-stationary GEV extremes, peaks-over-threshold GPD, copula
+compound dependence, conformal intervals by stage, Hawkins-Sutton ensemble
+partition, storylines, and bias correction with guardrails. **All data are
+simulated with known truth for teaching**; nothing here is a field result.
+Each section states what to look at and what not to conclude.
+
+```{r}
+library(agriClimateRisk)
+```
+
+# Bayesian stage risk with partial pooling
+
+Counts of event years per phenological stage. Small-`n` stages borrow
+strength from the ensemble of stages; the interval is a posterior HDI,
+labelled `posterior_hdi`, never a confidence interval.
+
+```{r}
+counts <- data.frame(
+  stage_id = c("emergence", "vegetative", "flowering", "grain_fill",
+               "maturity"),
+  events = c(1, 2, 7, 4, 0), n = c(20, 20, 20, 18, 15))
+bayes <- climaterisk_bayes_risk(counts, threshold = 0.20, rope_delta = 0.02,
+                                draws = 8000)
+bayes$prior
+bayes$summary[, c("stratum", "events", "n", "raw_frequency",
+                  "posterior_mean", "hdi_lower", "hdi_upper",
+                  "prob_above_threshold", "prob_rope", "pd", "reading")]
+```
+
+**What to look at:** shrinkage of the raw frequency toward the prior mean,
+`P(p > 0.20)` with its MC-SE, and the three-way reading (above/below only
+when the whole HDI is outside the ROPE). Prior sensitivity is mandatory
+output, not an afterthought:
+
+```{r}
+bayes$sensitivity[, c("stratum", "prior_label", "posterior_mean",
+                      "prob_above_threshold", "reading")]
+climaterisk_table(bayes)[, c("stratum", "estimate", "lower", "upper",
+                             "interval_type", "reading_rule")]
+```
+
+```{r, fig.alt="Posterior forest by stage with HDI bars, declared threshold and shaded ROPE"}
+plot(bayes)
+```
+
+**What not to conclude:** empirical-Bayes hyperparameters are plugged in, so
+their uncertainty is not propagated; under strong stratum heterogeneity the
+HDI can undercover (measured in the Fase 3 calibration). `pd` is a bilateral
+probability of direction against the threshold, not a p-value. The full-Bayes
+layer is `climaterisk_bayes_brms()` (optional `brms` in Suggests; not run
+here because brms may not be installed).
+
+# Non-stationary GEV extremes
+
+Annual maxima simulated from a GEV with a location trend. The return level is
+a conditional quantile at a declared covariate value, not a waiting time.
+
+```{r}
+set.seed(11)
+years <- 1980:2024
+u <- runif(length(years))
+mu <- 34 + 0.06 * (years - 1980)
+maxima <- mu + 2 / 0.1 * ((-log(u))^(-0.1) - 1)
+trend <- climaterisk_extremes_trend(maxima, covariate = years,
+                                    return_periods = c(10, 20),
+                                    horizon = 20, bootstrap = 99)
+trend$parameters
+trend$lr_test
+trend$return_levels
+trend$horizon[, c("return_period", "cumulative_exceedance_probability",
+                  "stationary_cumulative_probability", "per_type_level")]
+```
+
+```{r, fig.alt="Block maxima with fitted location trend and return-level curve"}
+plot(trend)
+```
+
+**What to look at:** the LR test against stationarity, the bootstrap
+interval width, and how cumulative horizon risk exceeds the stationary
+reference under an upward trend. The PER-type level is defined in the output
+(`prod_t G_t(z) = (1-1/T)^H`); it is a plug-in analogue of Barbaux et al.'s
+predictive equivalent reliability level, not the Bayesian PER.
+**What not to conclude:** a fitted trend extrapolated 20 years is an
+assumption; series under 30 blocks warn because shape and rare levels are
+unstable and typically biased low.
+
+# Peaks over threshold
+
+```{r}
+set.seed(2)
+daily <- 30 + rexp(365 * 15, rate = 1 / 2.5)
+pot <- climaterisk_pot(daily, threshold_quantile = 0.98,
+                       return_periods = c(10, 20), bootstrap = 99)
+pot$parameters
+pot$return_levels
+pot$stability
+```
+
+```{r, fig.alt="Threshold stability of GPD shape and modified scale"}
+plot(pot, type = "stability")
+```
+
+**What to look at:** declustered cluster count (a heatwave is one event),
+and whether `xi`/`sigma_star` are roughly stable across thresholds.
+**What not to conclude:** a level far beyond the record length is a GPD
+extrapolation; the interval is the result.
+
+# Compound dependence via copulas
+
+Heat and dryness indices with a shared shock (upper-tail dependence).
+
+```{r}
+set.seed(13)
+n <- 400
+shock <- rexp(n)
+heat <- shock + rnorm(n, 0, 0.4)
+dry <- shock + rnorm(n, 0, 0.4)
+dep <- climaterisk_dependence(heat, dry, quantile = 0.90, bootstrap = 99,
+                              labels = c("heat", "dryness"))
+dep$families
+dep$joint
+```
+
+```{r, fig.alt="Pseudo-observations with joint exceedance corner shaded"}
+plot(dep, type = "pseudo")
+```
+
+**What to look at:** `lambda_upper` per family (Gaussian/Frank are exactly
+zero), the AIC weights, and the increment of joint exceedance over
+independence. **What not to conclude:** AIC selection is not truth; the
+bootstrap re-selects the family in every replicate precisely because
+selection is uncertain.
+
+# Conformal intervals by stage
+
+```{r}
+set.seed(15)
+mk <- function(n, stage, split, sd) {
+  p <- rnorm(n, 30, 2)
+  data.frame(prediction = p, outcome = p + rnorm(n, 0, sd),
+             group = stage, split = split)
+}
+cal <- rbind(mk(200, "flowering", "calibration", 1),
+             mk(200, "grain_fill", "calibration", 3))
+tst <- rbind(mk(200, "flowering", "test", 1),
+             mk(200, "grain_fill", "test", 3))
+conf_fit <- climaterisk_conformal(rbind(cal, tst), alpha = 0.10)
+conf_fit$coverage
+conf_fit$diagnostics$guarantee
+```
+
+```{r, fig.alt="Empirical conformal coverage overall and by stage against target"}
+plot(conf_fit)
+```
+
+**What to look at:** per-stage coverage and interval width adapting to the
+stage's residual scale. **What not to conclude:** the guarantee is marginal
+under exchangeability; climate non-stationarity breaks exchangeability, and
+past-calibrated intervals can undercover a shifted future (measured in the
+calibration report). Recency weighting (`method = "weighted"`, declared
+`decay`) helps only under its weight model.
+
+# Ensemble partition and storylines
+
+```{r}
+set.seed(17)
+grid <- expand.grid(period = c("2030s", "2050s"),
+                    scenario = c("ssp245", "ssp585"),
+                    model = paste0("GCM", 1:5), member = 1:4)
+mo_eff <- c(GCM1 = -0.06, GCM2 = -0.03, GCM3 = 0, GCM4 = 0.03, GCM5 = 0.06)
+grid$value <- 0.25 + 0.10 * (grid$scenario == "ssp585") +
+  mo_eff[grid$model] + rnorm(nrow(grid), 0, 0.02)
+part <- climaterisk_partition(grid)
+part$components
+```
+
+```{r, fig.alt="Hawkins-Sutton variance fractions by period"}
+plot(part)
+```
+
+Negative components, when they occur, are reported negative with status:
+estimator noise at small ensemble size, never truncated in silence.
+
+Storylines are the conditional view: no probability is attributed to any
+storyline, and the output says so on every row.
+
+```{r}
+set.seed(6)
+d <- data.frame(storyline = rep(c("hot_dry", "warm_wet"), each = 12),
+                period = "2050s",
+                value = c(rnorm(12, 0.45, 0.05), rnorm(12, 0.25, 0.04)))
+story <- climaterisk_storylines(d)
+story$summary
+```
+
+**What not to conclude:** do not average storylines into a probabilistic
+estimate, and do not read partition fractions as probabilities or causal
+attribution.
+
+# Bias correction with guardrails
+
+The model warms by +3 with growing variance. QDM preserves that signal; naive
+QM (explicit only, labelled, warns) distorts it.
+
+```{r}
+set.seed(7)
+obs <- rnorm(2000, 30, 2)
+mod_h <- rnorm(2000, 28, 2.4)
+mod_f <- rnorm(2000, 31, 2.8)
+qdm <- climaterisk_bias_adjust(obs, mod_h, mod_f, method = "qdm",
+                               validate_split = TRUE)
+qdm$signal
+qdm$validation
+qdm$diagnostics$limitation
+```
+
+```{r, fig.alt="Climate-change signal before and after QDM adjustment by quantile"}
+plot(qdm)
+```
+
+**What not to conclude:** adjustment is univariate; spells and compound
+hot-dry dependence are not preserved, so compound analysis on separately
+adjusted series must declare that destruction.
+
+# Calibration declaration
+
+Measured calibration for every technique above (HDI coverage with/without
+pooling, `P(p>threshold)` under null/alternative, GEV trend bias/coverage and
+LR size/power, POT shape/level bias, copula joint coverage, conformal
+coverage including under a trend that breaks exchangeability, QDM vs QM
+signal recovery) is reported with the Fase 3 phase report. Where simulation
+shows undercoverage, that is declared rather than nominal performance being
+promised.

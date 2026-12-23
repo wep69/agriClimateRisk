@@ -16,7 +16,7 @@ test_that("multivariate disease-favorable events match known truth", {
   w <- climaterisk_weather(d,variables=c(tmin="tmin",tmax="tmax",tmean="tmean",precip="precip",rh="rh",leaf_wetness="leaf_wetness"),units=c(tmin="degC",tmax="degC",tmean="degC",precip="mm",rh="%",leaf_wetness="h/day"))
   h <- climaterisk_hazard("favorable","disease_favorable",duration=2,parameters=list(clauses=list(
     list(variable="tmean",direction="between",lower=18,upper=28),list(variable="rh",direction="at_or_above",threshold=90),list(variable="leaf_wetness",direction="at_or_above",threshold=8))),reference="test rule")
-  e <- climaterisk_extremes(w,h)
+  e <- suppressWarnings(climaterisk_extremes(w,h))
   expect_equal(nrow(e$events),1)
   expect_equal(e$events$duration,3)
   expect_true(e$diagnostics$multivariate)

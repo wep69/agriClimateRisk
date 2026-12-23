@@ -7,6 +7,12 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Reports are views of existing results
 
 `climaterisk_report()` never reruns weather processing, phenology, hazard
@@ -20,13 +26,36 @@ analysis while it is being rendered.
 
 Markdown is the minimum guaranteed reporting route:
 
-```{r eval=FALSE}
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+stages <- climaterisk_stage(w, crop, "02-01")
+ev <- climaterisk_extremes(w, heat, crop = crop, stages = stages)
+result <- climaterisk_probability(ev, method = "wilson",
+                                  min_n = 1)
+workflow <- result
 report <- climaterisk_report(
   result,
   format = "md",
   template = "technical",
   language = "pt-BR",
-  output_file = "risk-report.md"
+  output_file = tempfile(fileext = ".md")
 )
 ```
 
@@ -37,12 +66,11 @@ This route requires neither Pandoc nor LaTeX.
 For richer formats, `renderer="auto"` prefers an available Quarto executable
 and otherwise uses the optional `rmarkdown` package.
 
-```{r eval=FALSE}
+```{r}
 html <- climaterisk_report(
-  workflow,
-  format = "html",
-  template = "technical"
-)
+  workflow, format = "html", template = "technical",
+  render = FALSE)
+head(html$source)
 ```
 
 PDF generation additionally depends on a working TeX environment. A missing
@@ -68,14 +96,17 @@ automatically agronomic or economic value.
 For reproducible pipelines that use an external document system, set
 `render=FALSE`:
 
-```{r eval=FALSE}
-src <- climaterisk_report(
-  result,
-  format = "docx",
-  render = FALSE
-)
-
-writeLines(src$source, "prepared-report.md")
+```{r}
+src <- climaterisk_report(result, format = "docx",
+                          render = FALSE)
+head(src$source)
 ```
 
 No external renderer is called in this mode.
+
+Rendered HTML/PDF/DOCX require an external renderer (Quarto or
+`rmarkdown`, plus TeX for PDF) and are not rendered at vignette
+build time (declared); the executed chunks above prepare the
+source and the renderer-free Markdown, which is the guaranteed
+route. Display truncation, when it happens, is declared with the
+total row count and the complete table is written to CSV.

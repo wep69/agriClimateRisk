@@ -7,9 +7,15 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 ## Scientific objective
 
-Version 0.4.0 separates marginal hazard occurrence from compound occurrence. A compound event is evaluated only where every component hazard has a valid exposure.
+The package separates marginal hazard occurrence from compound occurrence. A compound event is evaluated only where every component hazard has a valid exposure.
 
 ## Concurrent hazards
 
@@ -19,6 +25,50 @@ Use `climaterisk_compound(..., relation = "concurrent")` after single-hazard det
 
 Sequential hazards require an explicit order and a maximum gap. This supports questions such as a dry spell followed by intense rainfall. The direction of the sequence is scientifically meaningful and is never inferred from labels.
 
+## Executed example
+
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+heat_ev <- climaterisk_extremes(
+  w, climaterisk_hazard("heat", "heat", threshold = 36,
+                        duration = 3, hazard_id = "heat36"))
+dry_ev <- climaterisk_extremes(
+  w, climaterisk_hazard("dry spell", "dry_spell", threshold = 1,
+                        duration = 7, hazard_id = "dry7"))
+cp <- climaterisk_compound(list(heat_ev, dry_ev),
+                           relation = "concurrent")
+cp$joint_summary
+cp$dependence
+plot(cp)
+```
+
+Read the joint probability against the expected joint probability
+under independence and the conditional probability with its
+denominator; `phi` is case-level co-occurrence, not temporal
+overlap. All three carry Wilson intervals.
+
 ## Copulas
 
-The 0.4.0 core does not activate copula fitting. Empirical compound-event output is available, while any future copula backend must undergo separate quantitative validation before becoming an optional engine.
+Copula fitting is not enabled inside `climaterisk_compound()`
+(`method = "copula"` errors there). Copula dependence with
+implied tail dependence, family-selection uncertainty and a
+paired-bootstrap interval for joint exceedance is
+`climaterisk_dependence()` (vignette v23). The two estimands are
+different and are not silently substituted for each other.

@@ -24,3 +24,10 @@ idx <- climaterisk_indices(
   method=list(gdd=list(tbase=10,tupper=35), rain_days=list(threshold=1)))
 idx
 ```
+
+Indices are descriptive summaries, not risk: a growing-degree-day
+total does not say whether a threshold was exceeded during the
+vulnerable stage. The risk layer (`climaterisk_extremes()` +
+`climaterisk_probability()`, vignettes v05-v06) is where occurrence
+probability, with an interval and an honest denominator, is
+estimated.

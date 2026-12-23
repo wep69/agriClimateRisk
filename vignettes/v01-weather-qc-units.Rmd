@@ -21,4 +21,4 @@ q <- climaterisk_qc(w)
 summary(q)
 ```
 
-QC does not alter the observations unless `action="repair"` is explicitly requested.
+QC does not alter the observations unless `action="repair"` is explicitly requested. Units are declared, never guessed: a variable without a declared unit is an error, and the provenance (`source`) travels with the object into every downstream result. What to look at above is the flag summary, not a cleaned series: flagged values remain in the data until the analyst chooses a repair policy.

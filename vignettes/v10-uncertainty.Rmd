@@ -7,9 +7,15 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 ## Bootstrap
 
-The default bootstrap resampling unit in version 0.4.0 is the whole valid historical exposure or year. This avoids pretending that daily observations are independent replicates for annual/stage risk probabilities.
+The bootstrap resampling unit is the whole year, resampled jointly across all strata (site, sowing, stage, hazard), so pairing and clustering are preserved; the estimand is the stratum-specific probability, never P(event in some stage). This avoids pretending that daily observations are independent replicates for annual/stage risk probabilities.
 
 ## Monte Carlo
 
@@ -21,4 +27,41 @@ The ensemble route summarizes compatible result objects on common strata only. I
 
 ## Reproducibility
 
-Every stochastic result records the seed, method, number of draws and uncertainty-source labels. Parallel execution remains disabled until cross-platform local validation is completed.
+Every stochastic result records the seed, method, number of draws and uncertainty-source labels. Parallel execution is refused (`parallel` must be `FALSE`) until cross-platform validation is completed; that limitation is declared in the error, not silently ignored.
+
+## Executed example
+
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+ev <- climaterisk_extremes(
+  w, climaterisk_hazard("heat", "heat", threshold = 36,
+                        duration = 3, hazard_id = "heat36"))
+r <- climaterisk_probability(ev, method = "wilson", min_n = 1)
+u <- climaterisk_uncertainty(r, method = "bootstrap", R = 500,
+                             seed = 1)
+u$summary
+plot(u)
+```
+
+The reported bootstrap interval is the Wilson interval on the
+original counts; bootstrap percentiles are diagnostics only, and
+every simulated probability carries its Monte Carlo SE. Ensemble
+summaries report between-member dispersion quantiles, labelled as
+dispersion, never as a confidence interval.

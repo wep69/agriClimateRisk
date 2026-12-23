@@ -7,9 +7,15 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Scope
 
-Version 0.6.0 adds a scenario layer without changing the scientific definition
+The scenario layer does not change the scientific definition
 of the crop or hazard between baseline and future periods. The primary rule is
 that climate change is evaluated by rerunning the same agronomic analysis under
 a different climate input, not by changing thresholds silently.
@@ -36,7 +42,32 @@ the scenario function with the method documented by the analyst.
 
 # Fixed-date hazard risk
 
-```{r eval=FALSE}
+```{r}
+d <- read.csv(system.file("extdata", "acr_demo_cmip.csv",
+                          package = "agriClimateRisk"))
+mk <- function(x) climaterisk_weather(
+  x, station = "station", lon = "lon", lat = "lat",
+  variables = c(tmin = "tmin", tmax = "tmax",
+                precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+reference_weather <- mk(d[d$role == "reference", ])
+labs <- unique(d$label[d$role != "reference"])
+future_members <- lapply(labs, function(l) mk(d[d$label == l, ]))
+names(future_members) <- labs
+member_metadata <- unique(d[d$role != "reference",
+                            c("label", "gcm", "member", "ssp")])
+maize <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "flowering", "maturity"),
+    thermal_end = c(50, 180, 300)),
+  thermal = list(tbase = 10, tupper = 40),
+  source = "synthetic teaching")
+flowering_heat <- climaterisk_hazard(
+  "flowering heat", "heat", hazard_id = "heat30", threshold = 30,
+  duration = 2, vulnerability = list(flowering = 1))
+soybean <- maize
+hazards <- list(flowering_heat)
 scenario_heat <- climaterisk_scenario(
   reference = reference_weather,
   future = future_members,
@@ -57,7 +88,7 @@ and only matching crop-stage risk strata are compared.
 
 # Sowing-window change
 
-```{r eval=FALSE}
+```{r}
 scenario_window <- climaterisk_scenario(
   reference_weather,
   future_members,
@@ -66,8 +97,8 @@ scenario_window <- climaterisk_scenario(
   baseline_period = c("1991-01-01", "1995-12-31"),
   future_period = c("2041-01-01", "2045-12-31"),
   scenario_metadata = list(members = member_metadata),
-  sowing_dates = c("09-15", "10-01", "10-15", "11-01"),
-  completion_min = 0.80
+  sowing_dates = c("01-15", "02-01", "02-15"),
+  completion_min = 0.50
 )
 ```
 
@@ -88,3 +119,15 @@ forced into a majority-only conclusion.
 Scenario output represents climate-conditioned agroclimatic risk under the
 supplied model ensemble and crop assumptions. It is not a crop-yield projection
 unless an external crop model or yield relationship is explicitly integrated.
+
+```{r}
+scenario_heat$ensemble_agreement
+scenario_window$window_change
+plot(scenario_heat)
+```
+
+The ensemble strip shows member deltas with between-member
+dispersion and direction agreement (with its Monte Carlo SE); it
+is not a confidence interval for the future. The synthetic fixture
+saturates this hazard, which is a property of the teaching data,
+not a climate projection.

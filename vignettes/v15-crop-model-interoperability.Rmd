@@ -7,7 +7,13 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Version 0.7.0 activates the Tier C phenology route in `climaterisk_stage()`.
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
+The Tier C phenology route in `climaterisk_stage()` imports external phenology.
 The package imports outputs; it does not run or reproduce crop models.
 
 Supported adapter labels are `rwofost`, `apsim`, `dssat`, `pcse`, and
@@ -23,3 +29,47 @@ external labels differ from the crop stage IDs.
 This design prevents an APSIM phase name, DSSAT stage code, AquaCrop growth
 stage, or WOFOST DVS value from being silently reinterpreted as the same
 biological stage.
+
+## Executed example
+
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "maturity"),
+    thermal_end = c(50, 150, 200, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+rw <- read.csv(system.file("extdata",
+                           "acr_demo_rwofost_output.csv",
+                           package = "agriClimateRisk"))
+rw$date <- as.Date(rw$date) +
+  (as.Date("2022-02-01") - as.Date("2026-01-01"))
+sm <- data.frame(
+  stage_id = c("emergence", "vegetative", "flowering",
+               "maturity"),
+  development_min = c(0, 0.3, 0.9, 1.4),
+  development_max = c(0.3, 0.9, 1.4, 2.1))
+ph <- climaterisk_stage(
+  w, crop, as.Date("2022-02-01"), method = "external",
+  external = list(model = "rwofost", data = rw, stage_map = sm,
+                  source = "synthetic Rwofost schema fixture"),
+  return_daily = TRUE)
+summary(ph)
+```
+
+The fixture is a synthetic schema table, not a WOFOST simulation;
+the adapter standardizes it to the same `acr_stage` contract as
+native thermal-time phenology and preserves the model name,
+source, mapping and hash.

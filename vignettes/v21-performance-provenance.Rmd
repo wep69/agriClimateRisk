@@ -7,9 +7,15 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Scaling without changing the scientific result
 
-The 0.9.0 performance layer is intentionally conservative. It records
+The performance layer is intentionally conservative. It records
 execution characteristics and adds chunking where chunking is algebraically
 identical to the unchunked operation.
 
@@ -28,29 +34,82 @@ Every completed workflow step records:
 These values help locate expensive stages before the final 1.0 performance
 validation.
 
-```{r eval=FALSE}
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+plan <- climaterisk_plan(w, crop, list(heat),
+                         sowing_dates = c("01-15", "02-01"))
+flow <- climaterisk_workflow(plan, completion = TRUE,
+                             probability = TRUE)
 flow$timings
 flow$performance
 ```
 
 # Spatial chunking
 
-Large `sf` geometry joins can use:
+The next chunk is executed at build time with a small synthetic
+municipality geometry (declared teaching data, not real
+boundaries), guarded on the optional `sf` backend: where `sf`
+is absent it prints a declared skip message. In production the
+same call takes the analyst's own municipality geometry and a
+large `chunk_size` (for example `5000L`); here `chunk_size = 2L`
+forces several chunks so the chunked path itself is exercised.
 
-```{r eval=FALSE}
-mapped <- climaterisk_map(
-  risk,
-  metric = "probability",
-  geometry = municipalities,
-  method = "join",
-  backend = "sf",
-  join_by = "geocodigo",
-  chunk_size = 5000L
-)
+```{r}
+if (requireNamespace("sf", quietly = TRUE)) {
+  municipalities <- sf::st_sf(
+    geocodigo = sprintf("M%02d", 1:9),
+    geometry = sf::st_sfc(lapply(1:9, function(i) {
+      x <- (i - 1) %% 3; y <- (i - 1) %/% 3
+      sf::st_polygon(list(matrix(
+        c(x, y, x + 1, y, x + 1, y + 1, x, y + 1, x, y),
+        ncol = 2, byrow = TRUE)))
+    }), crs = 4326))
+  risk <- data.frame(
+    geocodigo = sprintf("M%02d", 1:9),
+    probability = c(0.12, 0.20, 0.31, 0.18, 0.42,
+                    0.55, 0.27, 0.36, 0.64))
+  mapped <- climaterisk_map(
+    risk,
+    metric = "probability",
+    geometry = municipalities,
+    method = "join",
+    backend = "sf",
+    join_by = "geocodigo",
+    chunk_size = 2L
+  )
+  unchunked <- climaterisk_map(
+    risk, metric = "probability", geometry = municipalities,
+    method = "join", backend = "sf", join_by = "geocodigo")
+  stopifnot(identical(mapped$layer$probability,
+                      unchunked$layer$probability))
+  summary(mapped)
+} else {
+  message("sf not installed; chunked geometry join skipped ",
+          "(declared).")
+}
 ```
 
-The same `match()` semantics are applied to each chunk. The option changes
-memory behavior, not the resulting metric.
+The same `match()` semantics are applied to each chunk, and the
+chunk above asserts the chunked and unchunked probabilities are
+identical. The option changes memory behavior, not the
+resulting metric.
 
 # Provenance
 
@@ -64,7 +123,8 @@ metadata, and uncertainty settings.
 
 # What remains for 1.0.0
 
-Performance profiling in 0.9.0 is diagnostic. The 1.0.0 release gate still
-requires runtime tests on the exact package tarball, quantitative validation,
-vignette rendering, and local profiling on representative spatial and ensemble
-workloads.
+Performance profiling is diagnostic, not a benchmark. Runtime tests on the
+exact package tarball, quantitative validation and vignette rendering are
+part of the phase validation; profiling on representative spatial and
+ensemble workloads on the maintainer's machine remains a declared
+local-validation item.

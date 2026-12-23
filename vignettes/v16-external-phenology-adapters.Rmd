@@ -7,6 +7,12 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Adapter contracts
 
 `Rwofost` tables typically expose `date` and `DVS`, with useful state variables
@@ -23,7 +29,7 @@ outputs require an explicit stage map rather than a package-wide biological
 interpretation.
 
 AquaCrop-OSPy exposes `growth_stage` for irrigation/soil-moisture logic and
-crop-growth state tables. Version 0.7.0 requires an explicit mapping from those
+crop-growth state tables. The adapter requires an explicit mapping from those
 numeric values to `AcrCrop` stages.
 
 # File readers versus table adapters
@@ -32,3 +38,46 @@ Existing data frames and CSV exports are imported natively. APSIM `.db/.out`
 files can optionally be read with `apsimx`; DSSAT native output files can
 optionally be read with package `DSSAT`; PCSE/AquaCrop Python objects can be
 converted through `reticulate`. None of these engines is a package dependency.
+
+## Executed example
+
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "maturity"),
+    thermal_end = c(50, 150, 200, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+ap <- read.csv(system.file("extdata",
+                           "acr_demo_apsim_output.csv",
+                           package = "agriClimateRisk"))
+ap[["Clock.Today"]] <- as.Date(ap[["Clock.Today"]]) +
+  (as.Date("2022-03-01") - as.Date("2026-01-01"))
+stage_map <- c(Emerging = "emergence", Vegetative = "vegetative",
+               EarlyFlowering = "flowering",
+               Maturing = "maturity")
+ph <- climaterisk_stage(
+  w, crop, as.Date("2022-03-01"), method = "external",
+  external = list(model = "apsim", data = ap,
+                  stage_map = stage_map,
+                  source = "synthetic APSIM schema fixture"),
+  return_daily = TRUE)
+summary(ph)
+```
+
+Without the explicit `stage_map`, external labels are not silently
+reinterpreted as this crop's stage IDs. Native file readers
+(`apsimx`, `DSSAT`, `reticulate`) remain optional Suggests routes
+and are not exercised here (declared).

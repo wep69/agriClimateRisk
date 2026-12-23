@@ -8,18 +8,20 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
 ```
 
-## Decision layer introduced in 0.3.0
+## Decision layer
 
-Version 0.3.0 converts stage-aware hazards into auditable sowing decisions. The package keeps five quantities separate: evaluability of the historical exposure, probability of completing the crop cycle, probability of each hazard, hard agronomic constraints, and Pareto efficiency. A weighted utility is optional and appears only when the analyst supplies explicit weights.
+The decision layer converts stage-aware hazards into auditable sowing decisions. The package keeps five quantities separate: evaluability of the historical exposure, probability of completing the crop cycle, probability of each hazard, hard agronomic constraints, and Pareto efficiency. A weighted utility is optional and appears only when the analyst supplies explicit weights.
 
 A weather series ending before an unresolved agronomic deadline is treated as censored. It is not automatically interpreted as a biological failure.
 
 ## Crop-cycle completion
 
-```{r, eval=FALSE}
+```{r}
 w0 <- read.csv(system.file("extdata", "acr_demo_tropical.csv", package = "agriClimateRisk"))
 w <- climaterisk_weather(
   w0, station = "station", lon = "lon", lat = "lat",
@@ -44,7 +46,7 @@ The returned denominator contains only complete or fully observed exposures. `fa
 
 ## Multi-hazard sowing window
 
-```{r, eval=FALSE}
+```{r}
 heat <- climaterisk_hazard(
   "flowering heat", "heat", threshold=35, duration=2,
   vulnerability=list(flowering=1), hazard_id="heat_flowering"
@@ -66,7 +68,7 @@ The default Pareto problem maximizes completion probability and minimizes every 
 
 ## Explicit constraints
 
-```{r, eval=FALSE}
+```{r}
 window_constrained <- climaterisk_sowing(
   w, maize, list(heat, dry),
   c("01-15","02-01","02-15","03-01"),
@@ -84,7 +86,7 @@ Hard constraints are evaluated before Pareto dominance. A candidate violating a 
 
 ## User-weighted utility
 
-```{r, eval=FALSE}
+```{r}
 window_weighted <- climaterisk_sowing(
   w, maize, list(heat, dry),
   c("01-15","02-01","02-15","03-01"),
@@ -101,7 +103,7 @@ The utility uses within-site min-max desirability among candidates that already 
 
 ## Cultivar comparison
 
-```{r, eval=FALSE}
+```{r}
 late <- climaterisk_crop(
   "maize", "late_demo",
   stages=data.frame(
@@ -122,4 +124,4 @@ A risk comparison first audits that hazards sharing the same `hazard_id` also sh
 
 ## Interpretation safeguards
 
-The 0.3.0 decision layer does not estimate yield loss or economic optimum. Pareto-efficient dates are non-dominated with respect to the declared objectives and constraints. They should therefore be interpreted as candidate agronomic decisions under the supplied climate history, crop parameters, hazard rules, and uncertainty currently represented by the empirical record.
+The decision layer does not estimate yield loss or economic optimum. Pareto-efficient dates are non-dominated with respect to the declared objectives and constraints. They should therefore be interpreted as candidate agronomic decisions under the supplied climate history, crop parameters, hazard rules, and uncertainty currently represented by the empirical record.

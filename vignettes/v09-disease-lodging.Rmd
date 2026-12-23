@@ -7,6 +7,12 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 ## Disease-favorable periods
 
 `disease_favorable` hazards use explicit multivariate clauses. A rule may combine temperature range, relative humidity and leaf-wetness duration. The output means that the weather rule was satisfied. It is not disease incidence, infection probability or yield loss unless a separately validated epidemiological model is supplied in a later extension.
@@ -18,3 +24,45 @@ vignette: >
 ## Provenance
 
 The hazard object preserves the clauses and a reference or user-rule label. Thresholds are never hidden package defaults for these two multivariate hazard families.
+
+## Executed example
+
+```{r}
+d <- read.csv(system.file("extdata",
+                          "acr_demo_disease_lodging.csv",
+                          package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  d, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", tmean = "tmean",
+                precip = "precip", rh = "rh",
+                leaf_wetness = "leaf_wetness",
+                wind_gust = "wind_gust"),
+  units = c(tmin = "degC", tmax = "degC", tmean = "degC",
+            precip = "mm", rh = "%", leaf_wetness = "h/day",
+            wind_gust = "m/s"))
+disease <- climaterisk_hazard(
+  "foliar disease favorable weather", "disease_favorable",
+  duration = 2,
+  parameters = list(clauses = list(
+    list(variable = "tmean", direction = "between",
+         lower = 18, upper = 28),
+    list(variable = "rh", direction = "at_or_above",
+         threshold = 90),
+    list(variable = "leaf_wetness", direction = "at_or_above",
+         threshold = 8))),
+  reference = "illustrative user rule")
+lodging <- climaterisk_hazard(
+  "rain plus gust lodging proxy", "lodging_proxy",
+  parameters = list(clauses = list(
+    list(variable = "precip", direction = "at_or_above",
+         threshold = 20),
+    list(variable = "wind_gust", direction = "at_or_above",
+         threshold = 15))),
+  reference = "illustrative user proxy")
+head(climaterisk_extremes(w, disease)$events)
+head(climaterisk_extremes(w, lodging)$events)
+```
+
+Both outputs say the declared weather rule was satisfied. Neither
+is disease incidence nor a mechanistic lodging probability, and
+the stored interpretation label says so.

@@ -89,6 +89,6 @@ test_that("scenario aggregation preserves metrics with NA hazard or stage keys",
     sowing_dates=c("01-01","01-15","02-01"), completion_min=0.5)
   expect_true(any(out$ensemble_agreement$metric == "completion_probability"))
   expect_true(any(is.na(out$ensemble_agreement$hazard_id[out$ensemble_agreement$metric == "completion_probability"])))
-  u <- climaterisk_uncertainty(out, sources="gcm", method="decompose")
+  u <- suppressWarnings(climaterisk_uncertainty(out, sources="gcm", method="decompose"))
   expect_true(any(u$summary$metric == "completion_probability"))
 })

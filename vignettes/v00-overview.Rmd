@@ -8,11 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
 library(agriClimateRisk)
 ```
 
-The package separates weather observations, indicators, hazards, crop vulnerability, probability, uncertainty, and risk. Version 1.0.0 consolidates the complete workflow from weather/QC and phenology through water balance, stage-aware single and compound hazards, sowing decisions, scenarios, forecast verification, auditable workflows, and reporting.
+The package separates weather observations, indicators, hazards, crop vulnerability, probability, uncertainty, and risk. The workflow runs from weather/QC and phenology through water balance, stage-aware single and compound hazards, sowing decisions, scenarios, forecast verification, auditable workflows, reporting, and a Bayesian/new-techniques layer. Version 1.2.0 is the final version closed on 2026-12-23, with publication pending its own approval gate (see `NEWS.md` and `inst/REFERENCE_NOTES.md` in the installed package for status and positioning); all bundled data are synthetic teaching fixtures.
 
 ```{r}
 p <- system.file("extdata", "acr_demo_tropical.csv", package = "agriClimateRisk")
@@ -24,4 +25,14 @@ w <- climaterisk_weather(d,
   source = "deterministic teaching fixture")
 w
 climaterisk_qc(w)
+```
+
+The capability registry states, per feature, what is implemented
+natively, what is optional, and what is still pending local
+validation. Read it instead of assuming a backend was exercised:
+
+```{r}
+cap <- climaterisk_capabilities()$capabilities
+cap[cap$status != "implemented", c("feature", "engine", "status",
+                                   "validation_tier")]
 ```

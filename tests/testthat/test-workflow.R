@@ -6,7 +6,7 @@ test_that("workflow executes requested steps in dependency order", {
     duration = 1L, vulnerability = list(flowering = 1)
   )
   plan <- climaterisk_plan(w, crop, list(heat), sowing_dates = c("01-01", "01-05"))
-  out <- climaterisk_workflow(plan, completion = TRUE)
+  out <- suppressWarnings(climaterisk_workflow(plan, completion = TRUE)) # small_n guardrail asserted in regression tests
   expect_s3_class(out, "acr_workflow")
   expect_true(all(c("stage", "indices", "extremes:heat35", "probability:heat35", "completion") %in% out$graph$step))
   expect_true(all(c("weather", "stage", "indices", "extremes", "probability", "completion") %in% names(out$results)))

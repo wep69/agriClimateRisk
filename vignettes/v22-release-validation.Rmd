@@ -1,39 +1,85 @@
 ---
-title: "Consolidated 1.0.0 release and validation"
+title: "Release status and validation"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Consolidated 1.0.0 release and validation}
+  %\VignetteIndexEntry{Release status and validation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
 ```
 
 # Purpose
 
-Version 1.0.0 freezes the complete pre-1.0 public API. It does not add another scientific analysis family. Instead, it consolidates class/function contracts, examples, datasets, scenarios, documentation, provenance manifests and the final release gate.
+This vignette states the current release status honestly. The
+1.0.0 source snapshot was a release candidate whose runtime
+validation had not run; it was never published, tagged or
+submitted to CRAN. An independent evaluation then found the
+uncertainty layer silently broken, and Fases 1-3 corrected the
+blockers, added the interpretation layer and added the
+Bayesian/new-techniques layer, each validated by execution with
+known-truth simulations and declared undercoverage where measured.
+Version 1.2.0 is the final version closed on 2026-12-23, ready and awaiting the publication gate (not published, tagged or submitted to CRAN yet); the full status,
+remaining gates and what is not claimed are in `RELEASE_STATUS.md`
+in the source repository and in `NEWS.md` /
+`inst/REFERENCE_NOTES.md` in the installed package.
 
-# Frozen API
+# Current API
 
-The public specification layer uses `AcrCrop`, `AcrHazard`, `AcrPlan`, and `AcrScenarioSpec`. Twenty-three exported functions cover weather/QC through reporting. The machine-readable API manifest is installed under `inst/metadata/API_MANIFEST_1.0.0.csv` in the source tree.
+The public specification layer uses `AcrCrop`, `AcrHazard`,
+`AcrPlan` and `AcrScenarioSpec`; 33 exported functions cover
+weather/QC through reporting and the Bayesian layer (37 exports in
+total). Every help page carries executable examples, see-also links
+and references, and one executable example script per exported
+function is installed under `inst/examples/`.
+
+```{r}
+packageVersion("agriClimateRisk")
+cap <- climaterisk_capabilities()$capabilities
+table(cap$status, cap$validation_tier)
+```
 
 # Scientific interpretation
 
-The package continues to keep climate indicators, hazards, crop-stage vulnerability, probability, uncertainty and decisions separate. The 1.0.0 release does not reinterpret a dry spell as root-zone water stress, favorable disease weather as disease incidence, a lodging proxy as a mechanistic failure probability, or ZARC agreement as official ZARC reproduction.
+The package keeps climate indicators, hazards, crop-stage
+vulnerability, probability, uncertainty and decisions separate. It
+does not reinterpret a dry spell as root-zone water stress,
+favorable disease weather as disease incidence, a lodging proxy as
+a mechanistic failure probability, storyline summaries as
+probabilities, a posterior HDI as a confidence interval, or ZARC
+agreement as official ZARC reproduction.
 
-# Reproducible release gate
+# Validation gate
 
-A release candidate is not the canonical tarball. The final sequence is:
+The exact tarball intended for any future release must be built,
+installed cleanly, checked (`R CMD check --as-cran`), tested, and
+archived with its SHA-256, session information, test logs and
+optional-backend results. The next chunk is executed, but it
+only prints the gate commands: running build/check inside the
+vignette build would be recursive (the check itself rebuilds
+this vignette) and would write tarballs and `.Rcheck`
+directories into the build tree, so the commands are shown as
+text to run from a shell on the exact tarball, never invoked
+from inside the package documentation.
 
 ```{r}
-system2("R", c("CMD", "build", "agriClimateRisk"))
-system2("R", c("CMD", "check", "--as-cran", "agriClimateRisk_1.0.0.tar.gz"))
+gate_commands <- c(
+  "R CMD build agriClimateRisk",
+  sprintf("R CMD check --as-cran agriClimateRisk_%s.tar.gz",
+          as.character(packageVersion("agriClimateRisk"))))
+cat(gate_commands, sep = "\n")
 ```
-
-The same tarball must be archived with its SHA-256, session information, test logs and optional-backend results.
 
 # Optional integrations
 
-Core installation does not require spatial engines, Python, crop-model readers or report renderers. These integrations must be validated only in environments where they are intentionally available.
+Core installation does not require spatial engines, Python,
+crop-model readers or report renderers. These integrations are
+validated only in environments where they are intentionally
+available, and the capability registry above declares which are
+still pending local validation. Publication, tag/release,
+infographics, CRAN and CI are separate gates, none of which this
+vignette asserts.

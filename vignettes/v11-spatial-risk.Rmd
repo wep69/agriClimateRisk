@@ -7,30 +7,33 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Purpose
 
-Version 0.5.0 adds spatialization of agroclimatic results without changing the
+Spatialization represents agroclimatic results without changing the
 scientific risk calculation. A map is a representation of already computed
 support. Missing spatial support is not interpreted as low risk.
 
-The core function is:
-
-```r
-climaterisk_map()
-```
+The core function is `climaterisk_map()`, exercised in the
+guarded chunks below.
 
 Two optional backends are supported:
 
 - `sf` for points and vector geometry joins;
 - `terra` for regular native grids.
 
-Spatial interpolation is deliberately disabled in 0.5.0. An interpolation
+Spatial interpolation is deliberately disabled. An interpolation
 method changes the support and uncertainty structure and therefore requires its
 own validation rather than being a plotting convenience.
 
 # Offline teaching grid
 
-```{r eval=FALSE}
+```{r}
 d <- read.csv(system.file(
   "extdata", "acr_demo_spatial_risk.csv",
   package = "agriClimateRisk"
@@ -42,14 +45,14 @@ synthetic heat-risk probability and lower/upper uncertainty bounds.
 
 # Vector points
 
-```{r eval=FALSE}
-m_sf <- climaterisk_map(
-  d,
-  metric = "heat_risk",
-  backend = "sf",
-  method = "native_grid"
-)
-summary(m_sf)
+```{r}
+if (requireNamespace("sf", quietly = TRUE)) {
+  m_sf <- climaterisk_map(d, metric = "heat_risk", backend = "sf",
+                          method = "native_grid")
+  summary(m_sf)
+} else {
+  message("sf not installed; sf map skipped (declared).")
+}
 ```
 
 The returned `acr_map` records the CRS, coverage, backend and the fact that no
@@ -57,13 +60,15 @@ interpolation was used.
 
 # Native raster grid
 
-```{r eval=FALSE}
-m_raster <- climaterisk_map(
-  d,
-  metric = "heat_risk",
-  backend = "terra",
-  method = "native_grid"
-)
+```{r}
+if (requireNamespace("terra", quietly = TRUE)) {
+  m_raster <- climaterisk_map(d, metric = "heat_risk",
+                              backend = "terra",
+                              method = "native_grid")
+  summary(m_raster)
+} else {
+  message("terra not installed; raster map skipped (declared).")
+}
 ```
 
 When `lower` and `upper` are available, the raster output retains them as
@@ -71,15 +76,20 @@ separate layers.
 
 # Joining results to geometry
 
-```{r eval=FALSE}
-m_join <- climaterisk_map(
-  d,
-  metric = "heat_risk",
-  geometry = municipality_geometry,
-  backend = "sf",
-  method = "join",
-  join_by = "site_id"
-)
+```{r}
+if (requireNamespace("sf", quietly = TRUE)) {
+  pts <- sf::st_as_sf(d, coords = c("lon", "lat"), crs = 4326,
+                      remove = FALSE)
+  buffers <- sf::st_buffer(sf::st_transform(pts, 31985),
+                           dist = 500)
+  buffers$site_id <- d$site_id
+  m_join <- climaterisk_map(d, metric = "heat_risk",
+                            geometry = buffers, backend = "sf",
+                            method = "join", join_by = "site_id")
+  summary(m_join)
+} else {
+  message("sf not installed; geometry join skipped (declared).")
+}
 ```
 
 Duplicate result keys are rejected because silently assigning several risk

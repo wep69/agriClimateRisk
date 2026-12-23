@@ -1,4 +1,4 @@
-test_that("1.0.0 public API is frozen", {
+test_that("public API exports are frozen; final version 1.2.0 is declared", {
   expected_classes <- c("AcrCrop", "AcrHazard", "AcrPlan", "AcrScenarioSpec")
   expected_functions <- c(
     "climaterisk_weather", "climaterisk_qc", "climaterisk_crop",
@@ -8,11 +8,17 @@ test_that("1.0.0 public API is frozen", {
     "climaterisk_compare", "climaterisk_compound", "climaterisk_uncertainty",
     "climaterisk_map", "climaterisk_zarc", "climaterisk_scenario",
     "climaterisk_forecast", "climaterisk_workflow", "climaterisk_report",
-    "climaterisk_capabilities", "climaterisk_doctor"
+    "climaterisk_capabilities", "climaterisk_doctor", "climaterisk_table",
+    # Fase 3 (1.2.0.9001) additions; Fase 1-2 API unchanged
+    "climaterisk_bayes_risk", "climaterisk_bayes_brms",
+    "climaterisk_extremes_trend", "climaterisk_pot",
+    "climaterisk_dependence", "climaterisk_conformal",
+    "climaterisk_partition", "climaterisk_storylines",
+    "climaterisk_bias_adjust"
   )
   ex <- getNamespaceExports("agriClimateRisk")
   expect_setequal(ex, c(expected_classes, expected_functions))
-  expect_equal(as.character(utils::packageVersion("agriClimateRisk")), "1.0.0")
+  expect_equal(as.character(utils::packageVersion("agriClimateRisk")), "1.2.0")
 })
 
 test_that("frozen teaching datasets remain available", {

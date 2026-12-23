@@ -7,6 +7,12 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Brier score and finite-ensemble correction
 
 For forecast probability \(p\) and binary verifying outcome \(o\), the Brier
@@ -39,7 +45,15 @@ The reliability table compares mean forecast probability with observed event
 frequency within fixed probability bins. Wilson intervals are supplied for the
 observed frequency, and `sharpness` records the fraction of cases in each bin.
 
-```{r eval=FALSE}
+```{r}
+fc <- read.csv(system.file("extdata", "acr_demo_hindcast.csv",
+                           package = "agriClimateRisk"))
+obs <- read.csv(system.file("extdata",
+                            "acr_demo_hindcast_obs.csv",
+                            package = "agriClimateRisk"))
+skill <- climaterisk_forecast(
+  fc, obs,
+  group_by = c("hazard_id", "stage_id", "sowing_key", "lead"))
 skill$reliability
 ```
 
@@ -51,7 +65,7 @@ little sharpness. Both attributes should therefore be inspected.
 
 # Calibration diagnostics
 
-Version 0.8.0 reports a logistic calibration intercept and slope when the
+A logistic calibration intercept is reported and slope when the
 sample is adequate and both event classes are represented. Ideal values are
 intercept 0 and slope 1. These are diagnostics only. The function does not
 recalibrate forecast probabilities.
@@ -65,7 +79,7 @@ action rate and accuracy across user-defined thresholds.
 Economic value is calculated only if the user explicitly supplies action cost
 and event loss:
 
-```{r eval=FALSE}
+```{r}
 value <- climaterisk_forecast(
   fc,
   obs,
@@ -90,3 +104,12 @@ A recommended interpretation sequence is:
 5. inspect ROC/AUC discrimination;
 6. evaluate decision thresholds only with an explicit decision model;
 7. avoid claiming agronomic benefit from meteorological or probabilistic skill alone.
+
+```{r}
+plot(skill, type = "reliability")
+plot(skill, type = "roc")
+```
+
+Reliability (calibration), ROC discrimination and cost-loss value
+answer different questions; inspect all three before claiming a
+forecast is useful for a sowing decision.

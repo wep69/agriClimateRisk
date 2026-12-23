@@ -88,7 +88,9 @@ test_that("bundled hindcast fixture has positive discrimination by construction"
 test_that("bundled hindcast scores match independently frozen golden values", {
   fc <- utils::read.csv(system.file("extdata","acr_demo_hindcast.csv",package="agriClimateRisk"))
   ob <- utils::read.csv(system.file("extdata","acr_demo_hindcast_obs.csv",package="agriClimateRisk"))
-  expected <- utils::read.csv(system.file("validation","forecast_expected_0.8.0.csv",package="agriClimateRisk"))
+  # Golden values live with the tests since Fase 4: inst/validation
+  # is process residue and no longer ships in the tarball.
+  expected <- utils::read.csv(testthat::test_path("forecast_expected_0.8.0.csv"))
   out <- climaterisk_forecast(fc, ob, group_by=c("hazard_id","stage_id","sowing_key","lead"))
   got <- merge(out$scores, expected[c("hazard_id","stage_id","sowing_key","lead")],
     by=c("hazard_id","stage_id","sowing_key","lead"), sort=TRUE)

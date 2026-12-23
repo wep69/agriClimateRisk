@@ -7,11 +7,17 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
+```
+
 # Why a workflow layer exists
 
 `agriClimateRisk` analyses are deliberately modular. Weather, phenology, hazard
 detection, probability, completion, sowing decisions, uncertainty, and mapping
-remain separate objects. Version 0.9.0 adds `climaterisk_workflow()` to reduce
+remain separate objects. `climaterisk_workflow()` exists to reduce
 repetitive plumbing without turning those scientific layers into a hidden
 monolith.
 
@@ -19,24 +25,37 @@ The input is an `AcrPlan`, which already freezes the weather source, crop,
 hazards, candidate sowing dates, location/year filters, backend policy, seed,
 and optional uncertainty/scenario specifications.
 
-```{r eval=FALSE}
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+dry <- climaterisk_hazard(
+  "vegetative dry spell", "dry_spell", threshold = 1,
+  duration = 7, vulnerability = list(vegetative = 1),
+  hazard_id = "dry_vegetative")
 plan <- climaterisk_plan(
-  weather,
-  crop = maize,
-  hazards = list(heat, dry_spell),
-  sowing_dates = c("01-15", "02-01", "02-15"),
-  seed = 20260831L
-)
-
+  w, crop = crop, hazards = list(heat, dry),
+  sowing_dates = c("01-15", "02-01", "02-15"), seed = 20260831L)
 flow <- climaterisk_workflow(
-  plan,
-  completion = TRUE,
-  sowing = TRUE,
-  extremes = FALSE,
-  probability = FALSE,
-  stages = FALSE,
-  sowing_args = list(completion_min = 0.80)
-)
+  plan, completion = TRUE, sowing = TRUE, extremes = FALSE,
+  probability = FALSE, stages = FALSE,
+  sowing_args = list(completion_min = 0.75, deadline = 120))
+names(flow$results)
 ```
 
 Every computed object remains available under `flow$results`.
@@ -56,12 +75,15 @@ inferred from climate alone.
 
 Caching is opt-in:
 
-```{r eval=FALSE}
-flow <- climaterisk_workflow(
-  plan,
-  cache = TRUE,
-  cache_dir = "~/.cache/agriClimateRisk"
-)
+```{r}
+cache_dir <- file.path(tempdir(), "acr_workflow_cache")
+flow_a <- climaterisk_workflow(
+  plan, stages = FALSE, indices = TRUE, extremes = FALSE,
+  probability = FALSE, cache = TRUE, cache_dir = cache_dir)
+flow_b <- climaterisk_workflow(
+  plan, stages = FALSE, indices = TRUE, extremes = FALSE,
+  probability = FALSE, cache = TRUE, cache_dir = cache_dir)
+flow_b$cache$hit
 ```
 
 The cache key contains the `AcrPlan` hash, selected steps, step-specific
@@ -74,7 +96,7 @@ expected key.
 
 # Performance metadata
 
-Version 0.9.0 records elapsed wall-clock time and returned object size for each
+Elapsed wall-clock time is recorded and returned object size for each
 step. These values are descriptive profiling data, not formal benchmarks.
 
 `chunk_size` can bound batches when many hazards are processed. The spatial

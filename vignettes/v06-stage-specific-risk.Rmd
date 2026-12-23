@@ -7,11 +7,46 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Historical risk in 0.2.0 begins with event probability. Dynamic phenological windows define exposure. An exposure with missing information under the strict propagation policy is removed from the denominator instead of being labelled event-free.
-
-```{r, eval=FALSE}
-e <- climaterisk_extremes(weather, heat_hazard, crop=maize, stages=maize_stages)
-r <- climaterisk_probability(e, group_by=c("hazard_id","stage_id",".site_id"), method="wilson")
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 7, fig.height = 4.2)
+library(agriClimateRisk)
 ```
 
-Occurrence probability, event severity and vulnerability metadata remain separate outputs. Numerical vulnerability-adjusted multihazard risk is intentionally deferred to later releases.
+Historical risk begins with event probability per stage. Dynamic phenological windows define exposure. An exposure with missing information under the strict propagation policy is removed from the denominator instead of being labelled event-free.
+
+```{r}
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+stages <- climaterisk_stage(w, crop, "02-01")
+e <- climaterisk_extremes(w, heat, crop = crop, stages = stages)
+r <- climaterisk_probability(e, method = "wilson", min_n = 1)
+as.data.frame(r)
+climaterisk_table(r, threshold = 0.30)
+plot(r, threshold = 0.30)
+```
+
+Occurrence probability, event severity and vulnerability metadata remain separate outputs. Vulnerability weights are metadata for interpretation; they do not rescale the probability unless the analyst declares that estimand explicitly.
+
+The interval is a Wilson score interval on the original counts
+(measured exact coverage is declared in `NEWS.md`); with the short
+synthetic record above it is wide, and that width is the honest
+answer. The reading against the declared 0.30 threshold follows the
+stored rule; without a declared threshold no decision rule is
+applied.
