@@ -162,7 +162,7 @@
 }
 
 .acr_zarc_compare_sowing <- function(zarc_wide, compare) {
-  if (!inherits(compare, "acr_sowing")) .acr_abort("{.arg compare} must inherit from 'acr_sowing' in version 0.7.0.")
+  if (!inherits(compare, "acr_sowing")) .acr_abort("{.arg compare} must inherit from 'acr_sowing' in the current version.")
   if (nrow(zarc_wide) != 1L) {
     .acr_abort("ZARC comparison requires filters that resolve to exactly one official-schema row. Refine crop, UF, municipality, soil class, cycle group, management, or climate before comparing.")
   }
@@ -218,7 +218,7 @@
   reg <- .acr_zarc_official_registry()
   if (is.null(season)) season <- "2026/2027"
   row <- reg[reg$season == season, , drop = FALSE]
-  if (!nrow(row)) .acr_abort("No official ZARC resource is registered for season {.val {season}} in version 0.7.0. Use source='file' for another official CSV.")
+  if (!nrow(row)) .acr_abort("No official ZARC resource is registered for season {.val {season}} in the current version. Use source='file' for another official CSV.")
   if (!is.null(path)) {
     url <- path
   } else {
@@ -286,6 +286,22 @@
 #' @param ... Reserved for later ZARC schema extensions.
 #' @return An S3 `acr_zarc` object.
 #' @export
+#' @seealso [climaterisk_sowing()], [climaterisk_report()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_zarc.R`.
+#' @references
+#'
+#'   Ministerio da Agricultura e Pecuaria (MAPA), Brazil.
+#'   Zoneamento Agricola de Risco Climatico (ZARC), Tabua de Risco
+#'   (open-data portal). The bundled fixture is synthetic and is not an
+#'   official ZARC recommendation.
+#' @examples
+#'
+#' z <- climaterisk_zarc(source = "bundled", crop = "MILHO_DEMO",
+#'                       uf = "PB", municipality = "MUNICIPIO_DEMO",
+#'                       soil_class = "AD4", cycle_group = "Grupo I",
+#'                       season = "2026/2027")
+#' summary(z)
 climaterisk_zarc <- function(
   source = c("bundled", "file", "official"),
   path = NULL,
@@ -301,7 +317,7 @@ climaterisk_zarc <- function(
 ) {
   source <- .acr_match_arg(source, c("bundled", "file", "official"), "source")
   if (!is.logical(cache) || length(cache) != 1L || is.na(cache)) .acr_abort("{.arg cache} must be one non-missing logical value.")
-  if (length(list(...))) .acr_abort("Additional ZARC parser options are reserved in version 0.7.0; {.arg ...} must be empty.")
+  if (length(list(...))) .acr_abort("Additional ZARC parser options are reserved in the current version; {.arg ...} must be empty.")
 
   raw <- .acr_zarc_read(source, path, season, cache)
   z <- .acr_zarc_standardize(raw$data)

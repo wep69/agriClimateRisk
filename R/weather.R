@@ -52,7 +52,7 @@
 #' observations. Temperature is standardized to degrees Celsius and
 #' precipitation to millimetres when conversion is explicitly supported.
 #'
-#' @param data A data frame or tibble. Version 0.7.0 focuses on tabular inputs.
+#' @param data A data frame or tibble. The current version focuses on tabular inputs.
 #' @param date Name of the date column.
 #' @param station Optional station/site column name or scalar station ID.
 #' @param lon,lat Optional longitude/latitude column names or scalar values.
@@ -80,6 +80,23 @@
 #'   strict = TRUE
 #' )
 #' @export
+#' @seealso [climaterisk_qc()], [climaterisk_indices()], [climaterisk_plan()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_weather.R`.
+#' @references
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' w
 climaterisk_weather <- function(
   data,
   date = "date",
@@ -97,12 +114,12 @@ climaterisk_weather <- function(
   calendar <- .acr_match_arg(calendar, c("gregorian", "noleap", "365_day", "360_day"), "calendar")
   if (!is.logical(strict) || length(strict) != 1L || is.na(strict)) .acr_abort("{.arg strict} must be one non-missing logical value.")
   if (!is.data.frame(data)) {
-    .acr_abort("Version 0.7.0 accepts tabular weather inputs (`data.frame`/`tibble`). Spatial raster ingestion is introduced later.")
+    .acr_abort("The current version accepts tabular weather inputs (`data.frame`/`tibble`). Spatial raster ingestion is introduced later.")
   }
   raw <- data
   if (!is.character(date) || length(date) != 1L || !date %in% names(data)) .acr_abort("{.arg date} must name an existing column.")
   d <- .acr_as_date(data[[date]], "date")
-  if (anyNA(d)) .acr_abort("Weather dates cannot be missing in version 0.7.0.")
+  if (anyNA(d)) .acr_abort("Weather dates cannot be missing in the current version.")
   if (calendar == "360_day") {
     .acr_abort("The 360_day calendar requires a calendar-aware time backend and remains unsupported by the tabular 0.6.0 engine; no silent Gregorian conversion is performed.")
   }
@@ -125,7 +142,7 @@ climaterisk_weather <- function(
   if (is.null(names(units))) names(units) <- character(length(units))
   missing_units <- setdiff(names(variables), names(units))
   if (length(missing_units)) {
-    .acr_abort("Explicit units are required for mapped variables in version 0.7.0. Missing: {paste(missing_units, collapse = ', ')}.")
+    .acr_abort("Explicit units are required for mapped variables in the current version. Missing: {paste(missing_units, collapse = ', ')}.")
   }
 
   out <- tibble::tibble(.date = d)

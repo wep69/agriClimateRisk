@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 # Example 1: maize flowering heat
 h1 <- climaterisk_hazard("maize flowering heat","heat",threshold=35,duration=2,reference="teaching rule")
 # Example 2: disease-favorable weather rule with explicit clauses

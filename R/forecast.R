@@ -248,6 +248,33 @@
 #' @return An `acr_forecast` object with probabilities, Brier/fair-Brier skill,
 #'   reliability, ROC/AUC, calibration diagnostics, and optional decision value.
 #' @export
+#' @seealso [climaterisk_probability()], [climaterisk_conformal()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_forecast.R`.
+#' @references
+#'
+#'   Brier, G. W. (1950). Verification of forecasts expressed in
+#'   terms of probability. Monthly Weather Review, 78(1), 1-3.
+#'
+#'   Hanley, J. A. and McNeil, B. J. (1982). The meaning and use
+#'   of the area under a receiver operating characteristic (ROC) curve.
+#'   Radiology, 143(1), 29-36.
+#'
+#'   Wilson, E. B. (1927). Probable inference, the law of
+#'   succession, and statistical inference. Journal of the American
+#'   Statistical Association, 22(158), 209-212.
+#' @examples
+#'
+#' fc <- read.csv(system.file("extdata", "acr_demo_hindcast.csv",
+#'                            package = "agriClimateRisk"))
+#' obs <- read.csv(system.file("extdata",
+#'                             "acr_demo_hindcast_obs.csv",
+#'                             package = "agriClimateRisk"))
+#' skill <- climaterisk_forecast(
+#'   fc[fc$hazard_id == "heat35", ],
+#'   obs[obs$hazard_id == "heat35", ],
+#'   group_by = c("hazard_id", "stage_id", "sowing_key", "lead"))
+#' summary(skill)
 climaterisk_forecast <- function(
   forecast,
   observed,
@@ -304,7 +331,10 @@ climaterisk_forecast <- function(
   prob_rows <- lapply(fsp, function(ii) {
     z <- fc[ii, , drop = FALSE]
     first <- z[1, c(".case_id", group_by), drop = FALSE]
-    cbind(first, tibble::tibble(n_members = nrow(z), event_members = sum(z$.occurred), probability = mean(z$.occurred)))
+    p_hat <- mean(z$.occurred)
+    cbind(first, tibble::tibble(n_members = nrow(z), event_members = sum(z$.occurred), probability = p_hat,
+      mc_se = sqrt(p_hat*(1-p_hat)/nrow(z)),
+      mc_se_definition = "finite_ensemble_binomial_se_sqrt(p(1-p)/n_members)"))
   })
   prob <- tibble::as_tibble(do.call(rbind, prob_rows))
   prob$.join_key <- .acr_group_key(prob, obs_keys)
@@ -365,11 +395,14 @@ climaterisk_forecast <- function(
 
 #' @exportS3Method
 print.acr_forecast <- function(x, ...) {
-  skill <- if (nrow(x$scores)) mean(x$scores$brier_skill_score, na.rm = TRUE) else NA_real_
+  ok <- is.finite(x$scores$brier_skill_score)
+  skill <- if (any(ok)) stats::weighted.mean(x$scores$brier_skill_score[ok], x$scores$n_cases[ok]) else NA_real_
   .acr_compact_print(x, "acr_forecast", c(
     paste0("verification cases: ", nrow(x$probabilities)),
     paste0("strata: ", nrow(x$scores)),
-    paste0("mean Brier skill: ", if (is.finite(skill)) format(round(skill, 3), nsmall = 3) else "NA"),
+    paste0("case-weighted mean Brier skill: ", if (is.finite(skill)) format(round(skill, 3), nsmall = 3) else "NA",
+           " (", sum(ok), "/", nrow(x$scores), " strata with finite BSS; ",
+           sum(!ok), " omitted as NA)"),
     paste0("reference: ", x$definitions$reference)
   ))
 }

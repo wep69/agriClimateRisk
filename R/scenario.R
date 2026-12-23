@@ -70,7 +70,7 @@
     if (is.null(conv) || !is.list(conv) || is.null(conv$method) || !.acr_scalar_chr(as.character(conv$method))) {
       .acr_abort("Reference and model calendars differ. An explicit documented scenario_metadata$calendar_conversion is required; automatic conversion is not performed.")
     }
-    .acr_abort("Calendar conversion metadata were supplied, but conversion is intentionally not executed in version 0.7.0. Convert inputs explicitly before climaterisk_scenario().")
+    .acr_abort("Calendar conversion metadata were supplied, but conversion is intentionally not executed in the current version. Convert inputs explicitly before climaterisk_scenario().")
   }
   calendars[1]
 }
@@ -169,7 +169,7 @@
   nquantiles <- if (is.null(scenario_metadata$nquantiles)) 20L else as.integer(scenario_metadata$nquantiles)
   if (length(nquantiles) != 1L || is.na(nquantiles) || nquantiles < 5L) .acr_abort("scenario_metadata$nquantiles must be an integer >= 5.")
   method <- if (is.null(scenario_metadata$xsdba_method)) "QuantileDeltaMapping" else as.character(scenario_metadata$xsdba_method)
-  if (!method %in% c("QuantileDeltaMapping", "EmpiricalQuantileMapping")) .acr_abort("scenario_metadata$xsdba_method must be QuantileDeltaMapping or EmpiricalQuantileMapping in version 0.7.0.")
+  if (!method %in% c("QuantileDeltaMapping", "EmpiricalQuantileMapping")) .acr_abort("scenario_metadata$xsdba_method must be QuantileDeltaMapping or EmpiricalQuantileMapping in the current version.")
   xsdba <- reticulate::import("xsdba", delay_load = FALSE)
   xr <- reticulate::import("xarray", delay_load = FALSE)
   pd <- reticulate::import("pandas", delay_load = FALSE)
@@ -243,7 +243,7 @@
 .acr_scenario_metrics <- function(analysis) {
   if (analysis$mode == "sowing") {
     o <- analysis$result
-    metrics <- c("completion_probability", grep("^risk_", names(o$candidates), value = TRUE))
+    metrics <- c("completion_probability", .acr_risk_metric_cols(names(o$candidates)))
     rows <- lapply(metrics, function(m) {
       tibble::tibble(.site_id = o$candidates$.site_id, sowing_key = o$candidates$sowing_key,
         stage_id = NA_character_, hazard_id = if (startsWith(m, "risk_")) sub("^risk_", "", m) else NA_character_, metric = m, value = as.numeric(o$candidates[[m]]))
@@ -308,7 +308,14 @@
     direction <- if (!length(sgn)) NA_character_ else if (all(sgn > 0)) "increase" else if (all(sgn < 0)) "decrease" else if (all(sgn == 0)) "no_change" else "mixed"
     q <- if (length(f)) stats::quantile(f, c(alpha, .5, 1-alpha), na.rm = TRUE, names = FALSE) else rep(NA_real_, 3)
     first <- z[1, keys, drop = FALSE]
-    cbind(first, tibble::tibble(n_members = length(unique(z$label)), mean_future = if(length(f))mean(f) else NA_real_, sd_future = if(length(f)>1)stats::sd(f) else NA_real_, lower = q[1], median = q[2], upper = q[3], mean_delta = if(length(d))mean(d) else NA_real_, direction = direction, direction_agreement = agree))
+    sd_f <- if(length(f)>1)stats::sd(f) else NA_real_
+    cbind(first, tibble::tibble(n_members = length(unique(z$label)), mean_future = if(length(f))mean(f) else NA_real_, sd_future = sd_f,
+      mc_se_mean_future = if(length(f)>1) sd_f/sqrt(length(f)) else NA_real_,
+      lower = q[1], median = q[2], upper = q[3],
+      interval_method = "member_dispersion_quantiles_not_confidence_interval",
+      mean_delta = if(length(d))mean(d) else NA_real_, direction = direction, direction_agreement = agree,
+      mc_se_direction_agreement = if(length(sgn)) sqrt(agree*(1-agree)/length(sgn)) else NA_real_,
+      status = if(length(unique(z$label))<5L) "small_ensemble_dispersion_only" else "ok"))
   })
   tibble::as_tibble(do.call(rbind, rows))
 }
@@ -333,7 +340,7 @@
 #'
 #' Runs an identical crop and hazard definition on a reference climate and on
 #' one or more future climate-model members. Optional bias adjustment is
-#' trained only on the declared historical training period. Version 0.7.0
+#' trained only on the declared historical training period. The current version
 #' never converts climate calendars silently and never treats bias adjustment
 #' as mandatory.
 #'
@@ -361,6 +368,52 @@
 #'   results, changes, ensemble agreement, optional sowing-window shifts, bias
 #'   diagnostics, and an S7 `AcrScenarioSpec`.
 #' @export
+#' @seealso [AcrScenarioSpec()], [climaterisk_uncertainty()], [climaterisk_partition()], [climaterisk_bias_adjust()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_scenario.R`.
+#' @references
+#'
+#'   Hawkins, E. and Sutton, R. (2009). The potential to narrow
+#'   uncertainty in regional climate predictions. Bulletin of the
+#'   American Meteorological Society, 90(8), 1095-1107.
+#'
+#'   Cannon, A. J., Sobie, S. R. and Murdock, T. Q. (2015). Bias
+#'   correction of GCM precipitation by quantile mapping: how well do
+#'   methods preserve changes in quantiles and extremes? Journal of
+#'   Climate, 28(17), 6938-6959.
+#' @examples
+#'
+#' d <- read.csv(system.file("extdata", "acr_demo_cmip.csv",
+#'                           package = "agriClimateRisk"))
+#' mk <- function(x) climaterisk_weather(
+#'   x, station = "station", lon = "lon", lat = "lat",
+#'   variables = c(tmin = "tmin", tmax = "tmax",
+#'                 precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' ref <- mk(d[d$role == "reference", ])
+#' labs <- unique(d$label[d$role != "reference"])
+#' fut <- lapply(labs, function(l) mk(d[d$label == l, ]))
+#' names(fut) <- labs
+#' md <- unique(d[d$role != "reference",
+#'                c("label", "gcm", "member", "ssp")])
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "flowering", "maturity"),
+#'     thermal_end = c(50, 180, 300)),
+#'   thermal = list(tbase = 10, tupper = 40),
+#'   source = "synthetic teaching")
+#' h <- climaterisk_hazard("flowering heat", "heat",
+#'                         hazard_id = "heat30", threshold = 30,
+#'                         duration = 2,
+#'                         vulnerability = list(flowering = 1))
+#' sc <- climaterisk_scenario(
+#'   ref, fut, crop, list(h),
+#'   baseline_period = c("1991-01-01", "1995-12-31"),
+#'   future_period = c("2041-01-01", "2045-12-31"),
+#'   scenario_metadata = list(scenario_id = "demo", members = md),
+#'   sowing_date = "02-01")
+#' sc$ensemble_agreement
 climaterisk_scenario <- function(
   reference,
   future,

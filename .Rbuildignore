@@ -18,3 +18,11 @@
 ^tools/final_release_validate\.sh$
 ^tools/final_release_validate\.ps1$
 ^data-raw$
+^RELEASE_STATUS\.md$
+^_pkgdown\.yml$
+^\.gitattributes$
+^\.gitignore$
+^tools$
+^inst/metadata$
+^inst/validation$
+^CITATION\.cff$

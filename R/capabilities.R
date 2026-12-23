@@ -55,13 +55,24 @@
     "workflow_orchestration", "native", NA_character_, NA_character_, "implemented", "0.9.0", "known_truth",
     "workflow_cache", "native", NA_character_, NA_character_, "implemented", "0.9.0", "known_truth",
     "workflow_profiling", "native", NA_character_, NA_character_, "implemented", "0.9.0", "analytical",
+    "plot_base_graphics", "native", NA_character_, NA_character_, "implemented", "1.1.0.9001", "known_truth",
+    "interpretation_table", "native", NA_character_, NA_character_, "implemented", "1.1.0.9001", "known_truth",
     "report_markdown", "native", NA_character_, NA_character_, "implemented", "0.9.0", "known_truth",
     "report_rmarkdown", "rmarkdown", "rmarkdown", NA_character_, "optional", "0.9.0", "pending_local_validation",
     "report_quarto", "quarto_cli", NA_character_, NA_character_, "optional", "0.9.0", "pending_local_validation",
     "spatial_chunked_join", "native", NA_character_, NA_character_, "implemented", "0.9.0", "known_truth",
     "chilling", "chillR", "chillR", NA_character_, "planned", "future", "pending",
     "drought_indices", "SPEI", "SPEI", NA_character_, "planned", "future", "pending",
-    "extreme_value_analysis", "extRemes", "extRemes", NA_character_, "optional", "0.2.0", "pending_local_validation"
+    "bayes_beta_binomial_pooling", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "bayes_brms_hierarchical_logistic", "brms", "brms", NA_character_, "optional", "1.2.0.9001", "pending_local_validation",
+    "gev_nonstationary_trend_per", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "pot_gpd_declustering", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "compound_copula_dependence", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "conformal_by_stage", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "hawkins_sutton_partition", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "storylines_conditional", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "bias_qdm_cdft_native", "native", NA_character_, NA_character_, "implemented", "1.2.0.9001", "known_truth",
+    "extreme_value_analysis", "native_gev_profile", NA_character_, NA_character_, "implemented", "1.0.0.9001", "known_truth"
   )
 }
 
@@ -72,6 +83,19 @@
 #' @param refresh Reserved for future cache refresh behavior.
 #' @return An `acr_capabilities` object.
 #' @export
+#' @seealso [climaterisk_doctor()], [agriClimateRisk-package()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_capabilities.R`.
+#' @references
+#'
+#'   Pereira, W. E. and Pereira Martinez, M. H. (2026).
+#'   agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops.
+#'   R package version 1.2.0 (see DESCRIPTION and NEWS).
+#' @examples
+#'
+#' cap <- climaterisk_capabilities()
+#' head(cap$capabilities)
+#' climaterisk_capabilities("gdd")
 climaterisk_capabilities <- function(feature = NULL, installed_only = FALSE, refresh = FALSE) {
   reg <- .acr_capability_registry()
   reg$installed <- vapply(reg$package, function(p) is.na(p) || requireNamespace(p, quietly = TRUE), logical(1))

@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 # Three agronomic examples for climaterisk_workflow().
 # Bundled data and profile parameters are synthetic teaching fixtures.
 

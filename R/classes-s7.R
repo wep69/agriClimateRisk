@@ -5,6 +5,29 @@
 #'
 #' @format An S7 class object. Prefer [climaterisk_crop()] for construction.
 #' @export
+#' @seealso [climaterisk_crop()], [climaterisk_stage()], [climaterisk_plan()]
+#' @references
+#'
+#'   Vaughan, D. et al. S7: an object oriented system
+#'   successor to S3 and S4. R package. Specification objects only;
+#'   result objects remain S3 for interoperability.
+#'
+#'   McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+#'   one equation, two interpretations. Agricultural and Forest
+#'   Meteorology, 87(4), 291-300.
+#' @examples
+#'
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' S7::S7_inherits(crop, AcrCrop)
+#' crop@stages
 AcrCrop <- S7::new_class(
   "AcrCrop",
   properties = list(
@@ -64,6 +87,23 @@ AcrCrop <- S7::new_class(
 #'
 #' @format An S7 class object. Prefer [climaterisk_hazard()] for construction.
 #' @export
+#' @seealso [climaterisk_hazard()], [climaterisk_extremes()], [climaterisk_compound()]
+#' @references
+#'
+#'   Vaughan, D. et al. S7: an object oriented system
+#'   successor to S3 and S4. R package. Specification objects only;
+#'   result objects remain S3 for interoperability.
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#' @examples
+#'
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' S7::S7_inherits(heat, AcrHazard)
+#' heat@threshold
 AcrHazard <- S7::new_class(
   "AcrHazard",
   properties = list(
@@ -103,6 +143,35 @@ AcrHazard <- S7::new_class(
 #'
 #' @format An S7 class object. Prefer [climaterisk_plan()] for construction.
 #' @export
+#' @seealso [climaterisk_plan()], [climaterisk_workflow()], [climaterisk_doctor()]
+#' @references
+#'
+#'   Vaughan, D. et al. S7: an object oriented system
+#'   successor to S3 and S4. R package. Specification objects only;
+#'   result objects remain S3 for interoperability.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' plan <- climaterisk_plan(w, crop, list(heat),
+#'                          sowing_dates = "02-01", seed = 1)
+#' S7::S7_inherits(plan, AcrPlan)
 AcrPlan <- S7::new_class(
   "AcrPlan",
   properties = list(
@@ -143,6 +212,22 @@ AcrPlan <- S7::new_class(
 #'
 #' @format An S7 class object.
 #' @export
+#' @seealso [climaterisk_scenario()], [climaterisk_uncertainty()]
+#' @references
+#'
+#'   Vaughan, D. et al. S7: an object oriented system
+#'   successor to S3 and S4. R package. Specification objects only;
+#'   result objects remain S3 for interoperability.
+#'
+#'   Hawkins, E. and Sutton, R. (2009). The potential to narrow
+#'   uncertainty in regional climate predictions. Bulletin of the
+#'   American Meteorological Society, 90(8), 1095-1107.
+#' @examples
+#'
+#' # Constructed and validated by climaterisk_scenario(); see its
+#' # example and inst/examples/climaterisk_scenario.R. The class
+#' # itself is the stored contract:
+#' AcrScenarioSpec
 AcrScenarioSpec <- S7::new_class(
   "AcrScenarioSpec",
   properties = list(

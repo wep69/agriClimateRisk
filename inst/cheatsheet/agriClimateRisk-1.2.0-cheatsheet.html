@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>agriClimateRisk 1.2.0 — Cheatsheet</title>
+<style>
+@page { size:A4; margin:10mm 10mm 11mm; @bottom-center { content:"agriClimateRisk 1.2.0 cheatsheet · page " counter(page) " of " counter(pages); font-size:7.5pt; color:#5b7553; } }
+*{box-sizing:border-box} body{font-family:Helvetica,Arial,sans-serif;color:#1d3340;background:#eef3f6;margin:0;font-size:8.35pt;line-height:1.26}
+.wrap{max-width:980px;margin:auto;padding:14px}
+header{background:#0e4d64;color:#fff;border-radius:10px;padding:14px 16px}
+header h1{margin:0;font-size:21pt} header p{margin:4px 0 0;color:#dcebf2}
+.badge{display:inline-block;background:#f2b134;color:#17303c;font-weight:700;border-radius:20px;padding:1px 9px;font-size:8pt}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.card,section{background:#fff;border:1px solid #cfdde4;border-top:4px solid #2e86ab;border-radius:8px;padding:9px 11px;margin-top:10px}
+h2{margin:0 0 7px;font-size:11.5pt;color:#0e4d64} h3{margin:8px 0 4px;font-size:9.5pt;color:#0e4d64}
+code,pre,.sig{font-family:"DejaVu Sans Mono",Consolas,monospace}
+pre{background:#102f3d;color:#e8f3f8;border-radius:6px;padding:8px 10px;font-size:7.6pt;overflow-x:auto;white-space:pre-wrap}
+.fn{border-top:1px solid #e2ebef;padding:5px 0 4px;break-inside:avoid}
+.sig{font-size:7.45pt;font-weight:700;color:#0e4d64;overflow-wrap:anywhere}
+.purp{margin-top:1px} .ret{color:#5b7553;font-size:7.9pt}
+.flow{font-family:"DejaVu Sans Mono",monospace;font-size:7.8pt;background:#f4f8e9;border-radius:6px;padding:8px}
+.warn{border-top-color:#f2b134} .warn li{margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:8pt} td,th{border:1px solid #cfdde4;padding:3px 6px;text-align:left}
+th{background:#dcebf2;color:#0e4d64}
+footer{color:#5b7553;font-size:7.8pt;margin:12px 2px}
+@media print{body{background:#fff} .wrap{padding:0}}
+</style></head><body><div class="wrap">
+<header><span class="badge">v1.2.0 · 37 exports · R ≥ 4.3.0 · MIT</span>
+<h1>agriClimateRisk</h1>
+<p><b>Stage-aware agroclimatic risk analysis for crops.</b> Climate indicator ≠ hazard ≠ vulnerability ≠ agronomic risk — kept separate in every output. Uncertainty is always drawn and labelled by kind; nothing is recalculated at report time.</p></header>
+
+<div class="grid">
+<div class="card"><h2>Install</h2><pre>remotes::install_github("wep69/agriClimateRisk")
+pak::pak("wep69/agriClimateRisk")
+
+# optional Suggests backends (spatial, brms, …):
+remotes::install_github("wep69/agriClimateRisk",
+                        dependencies = TRUE)
+pak::pak("wep69/agriClimateRisk",
+         dependencies = TRUE)</pre>
+<p>Core needs no Suggests. <code>brms</code>/<code>sf</code>/<code>terra</code> are optional; without them the function errors with guidance — never a silent substitute. Check first: <code>climaterisk_capabilities()</code>, <code>climaterisk_doctor()</code>.</p></div>
+<div class="card"><h2>Workflow</h2><div class="flow">weather → qc → crop / hazard / plan (S7 specs)
+  → indices · stage · balance
+  → extremes / compound
+  → probability / completion → sowing / compare
+  → uncertainty → table / plot
+  → workflow → report (never recomputes)
+
+Attach as needed: bayes · extremes_trend / pot ·
+dependence · conformal · partition / storylines ·
+bias_adjust · forecast · map / zarc</div>
+<p>Most results are S3 <code>acr_*</code> lists carrying <code>$diagnostics</code> and/or <code>$provenance</code>; specifications are S7 <code>Acr*</code> (prefer the <code>climaterisk_*</code> constructors). <code>climaterisk_table()</code> is the exception: a plain tibble.</p></div>
+</div>
+
+<section><h2>1 · Setup &amp; diagnosis</h2><div class="fn"><div class="sig">climaterisk_capabilities(feature = NULL, installed_only = FALSE, refresh = FALSE)</div>
+<div class="purp">Inspect implemented features and which optional backends/packages are installed.</div>
+<div class="ret">→ S3 acr_capabilities with $capabilities tibble (feature/status/package/installed…), $refresh, $provenance.</div></div><div class="fn"><div class="sig">climaterisk_doctor(plan = NULL, features = NULL, python = FALSE, system = TRUE, verbose = TRUE)</div>
+<div class="purp">Diagnose whether a planned analysis can run in the current installation.</div>
+<div class="ret">→ S3 acr_doctor with $checks tibble, $status (&quot;ok&quot;/&quot;problems&quot;), $versions (R, S7), $plan_compatibility, $provenance.</div></div></section><section><h2>2 · Weather &amp; quality control</h2><div class="fn"><div class="sig">climaterisk_weather(data, date = &quot;date&quot;, station = NULL, lon = NULL, lat = NULL, variables = NULL, units = NULL, calendar = c(&quot;gregorian&quot;, &quot;noleap&quot;, &quot;365_day&quot;, &quot;360_day&quot;), tz = &quot;UTC&quot;, source = &quot;user&quot;, metadata = list(), strict = TRUE)</div>
+<div class="purp">Standardize tabular weather data into the package&#x27;s canonical daily schema with units and provenance.</div>
+<div class="ret">→ S3 acr_weather with $data (canonical, .site_id/.date), $raw, $schema, $units, $time, $space, $provenance, $hash.</div></div><div class="fn"><div class="sig">climaterisk_qc(x, checks = c(&quot;duplicates&quot;, &quot;bounds&quot;, &quot;consistency&quot;, &quot;missing&quot;, &quot;flatline&quot;, &quot;jumps&quot;, &quot;units&quot;, &quot;resolution&quot;), limits = NULL, max_gap = NULL, action = c(&quot;flag&quot;, &quot;error&quot;, &quot;repair&quot;), impute = c(&quot;none&quot;, &quot;linear&quot;, &quot;climatology&quot;, &quot;backend&quot;), backend = &quot;native&quot;, strict = TRUE, ...)</div>
+<div class="purp">Non-destructive quality control of standardized weather: flag, error, or repair with an audit trail.</div>
+<div class="ret">→ S3 acr_qc with $data, $flags, $summary, $repairs, $repaired (weather object or NULL), $settings, $provenance.</div></div></section><section><h2>3 · Specifications (S7) &amp; constructors</h2><div class="fn"><div class="sig">AcrCrop(crop_id, name, cultivar, stages, thermal, photoperiod, vernalization, chill, water, vulnerability, source, metadata)</div>
+<div class="purp">Validated crop/cultivar specification with phenological stages and process parameters.</div>
+<div class="ret">→ S7 object of class AcrCrop (properties accessed with @).</div></div><div class="fn"><div class="sig">AcrHazard(hazard_id, name, type, variable, direction, threshold, duration, aggregation, parameters, vulnerability, reference, metadata)</div>
+<div class="purp">Validated agroclimatic hazard definition (type, variable, threshold rule, duration).</div>
+<div class="ret">→ S7 object of class AcrHazard.</div></div><div class="fn"><div class="sig">AcrPlan(weather, crop, hazards, sowing_dates, locations, years_members, scenario, uncertainty, backend, seed, strict, metadata)</div>
+<div class="purp">Frozen, auditable analysis-plan specification (weather + crop + hazards + options).</div>
+<div class="ret">→ S7 object of class AcrPlan.</div></div><div class="fn"><div class="sig">AcrScenarioSpec(scenario_id, baseline_period, future_period, gcm, member, ssp, calendar, bias_adjustment, training_period, spatial_resolution, provenance)</div>
+<div class="purp">Climate-scenario contract: baseline/future periods, GCM/member/SSP, calendar, bias-adjustment policy.</div>
+<div class="ret">→ S7 object of class AcrScenarioSpec; normally created inside climaterisk_scenario() and stored as $spec of the acr_scenario result.</div></div><div class="fn"><div class="sig">climaterisk_crop(name, cultivar = NA_character_, crop_id = NULL, stages, thermal = list(), photoperiod = list(), vernalization = list(), chill = list(), water = list(), vulnerability = list(), source = NA_character_, metadata = list(), validate = TRUE)</div>
+<div class="purp">Define and validate a crop/cultivar (stages in thermal time plus process parameters).</div>
+<div class="ret">→ S7 AcrCrop.</div></div><div class="fn"><div class="sig">climaterisk_hazard(name, type, variable = NULL, threshold = NULL, direction = NULL, duration = NULL, aggregation = NULL, parameters = list(), vulnerability = list(), reference = NA_character_, metadata = list(), hazard_id = NULL, validate = TRUE)</div>
+<div class="purp">Define and validate an agroclimatic hazard rule for stage-aware event detection.</div>
+<div class="ret">→ S7 AcrHazard.</div></div><div class="fn"><div class="sig">climaterisk_plan(weather, crop = NULL, hazards = list(), sowing_dates = NULL, locations = NULL, years_members = NULL, scenario = NULL, uncertainty = NULL, backend = &quot;auto&quot;, seed = NULL, strict = TRUE, metadata = list())</div>
+<div class="purp">Freeze an auditable, hashed analysis plan that workflows and the doctor can consume.</div>
+<div class="ret">→ S7 AcrPlan with metadata$plan_hash computed from full plan semantics.</div></div><div class="fn"><div class="sig">climaterisk_scenario(reference, future, crop, hazards, baseline_period, future_period, bias_adjustment = c(&quot;none&quot;, &quot;qmap&quot;, &quot;xsdba&quot;), training_period = NULL, comparison = c(&quot;absolute&quot;, &quot;delta&quot;, &quot;ratio&quot;), scenario_metadata = list(), backend = &quot;auto&quot;, ...)</div>
+<div class="purp">Apply identical crop/hazard definitions to reference vs future climate members and compare risk.</div>
+<div class="ret">→ S3 acr_scenario with $spec (AcrScenarioSpec), $baseline_result, $member_results, $baseline, $future (long metrics), $change, $ensemble_agreement, $baseline_window, $window_change, $bias_diagnostics, $adjusted_weather, $d …</div></div></section><section><h2>4 · Indices, phenology &amp; water balance</h2><div class="fn"><div class="sig">climaterisk_indices(x, indices = c(&quot;gdd&quot;), crop = NULL, stage = NULL, by = c(&quot;day&quot;, &quot;stage&quot;, &quot;season&quot;, &quot;year&quot;), method = list(), backend = c(&quot;auto&quot;, &quot;native&quot;, &quot;chillR&quot;, &quot;SPEI&quot;, &quot;climatrends&quot;), na_policy = c(&quot;propagate&quot;, &quot;threshold&quot;, &quot;omit&quot;), ...)</div>
+<div class="purp">Compute GDD and basic climate indices by day, stage, or year.</div>
+<div class="ret">→ S3 acr_index with $values tibble, $daily, $definitions, $grouping, $units, $backend=&quot;native&quot;, $diagnostics, $provenance.</div></div><div class="fn"><div class="sig">climaterisk_stage(x, crop, sowing_date, method = c(&quot;auto&quot;, &quot;thermal_time&quot;, &quot;thermal_photoperiod&quot;, &quot;external&quot;), external = NULL, allow_incomplete = TRUE, return_daily = FALSE, ...)</div>
+<div class="purp">Derive phenological stage windows from thermal time or imported crop-model phenology.</div>
+<div class="ret">→ S3 acr_stage with $stages, $daily (if return_daily/external), $completion, $phenology_tier (&quot;A_thermal_time&quot; or &quot;C_crop_model&quot;), $crop_id, $cultivar, $diagnostics, provenance.</div></div><div class="fn"><div class="sig">climaterisk_balance(x, crop, soil, method = c(&quot;fao56&quot;, &quot;bucket&quot;, &quot;backend&quot;), et0 = c(&quot;fao56_pm&quot;, &quot;hargreaves&quot;, &quot;provided&quot;), irrigation = NULL, initial_depletion = 0, runoff = 0, capillary_rise = 0, backend = c(&quot;native&quot;, &quot;pyfao56&quot;), ...)</div>
+<div class="purp">Daily FAO-56-style crop root-zone water balance with closure diagnostics.</div>
+<div class="ret">→ S3 acr_balance with $daily, $closure (residuals), $soil, $crop_water, $et0_method, $method, $backend=&quot;native&quot;, $diagnostics (incl. max |closure|), provenance.</div></div></section><section><h2>5 · Events, probability &amp; sowing decision</h2><div class="fn"><div class="sig">climaterisk_extremes(x, hazard, crop = NULL, stages = NULL, method = c(&quot;threshold&quot;, &quot;runs&quot;, &quot;eva&quot;), eva = list(), backend = c(&quot;native&quot;, &quot;extRemes&quot;), na_policy = c(&quot;propagate&quot;, &quot;break_run&quot;, &quot;omit&quot;), exposure_window = c(&quot;calendar_year&quot;, &quot;observed&quot;), ...)</div>
+<div class="purp">Detect threshold/run agroclimatic events, or fit a native per-site GEV (`method=&quot;eva&quot;`) for return levels.</div>
+<div class="ret">→ acr_event — events, daily_flags, exposure (with n_missing, completeness</div></div><div class="fn"><div class="sig">climaterisk_compound(x, relation = c(&quot;concurrent&quot;, &quot;sequential&quot;, &quot;conditional&quot;), window = 0L, order = NULL, method = c(&quot;logical&quot;, &quot;empirical&quot;, &quot;run&quot;, &quot;copula&quot;), copula_family = &quot;auto&quot;, stage = NULL, backend = &quot;native&quot;, conf = 0.95, ...)</div>
+<div class="purp">Evaluate compound hazards (joint/conditional probability) over common valid exposures.</div>
+<div class="ret">→ acr_compound — matched_events, cases, relation, joint_summary (stratified by</div></div><div class="fn"><div class="sig">climaterisk_probability(x, group_by = c(&quot;hazard_id&quot;, &quot;stage_id&quot;, &quot;.site_id&quot;), occurrence = &quot;event&quot;, method = c(&quot;wilson&quot;, &quot;beta&quot;, &quot;empirical&quot;), conf = 0.95, weights = NULL, min_n = 10L, vulnerability = TRUE, ...)</div>
+<div class="purp">Historical event probability per hazard/stage/site from valid exposures, with interval.</div>
+<div class="ret">→ S3 acr_risk with $probability table (n, events, n_invalid, probability, estimate, se, mc_se=NA, interval, probability_min/max sensitivity bounds, status incl. &quot;no_valid_exposure&quot;), $severity, $denominator, $definitions …</div></div><div class="fn"><div class="sig">climaterisk_completion(x, crop, sowing_dates, deadline = NULL, fatal_hazards = NULL, by = c(&quot;year&quot;, &quot;member&quot;), conf = 0.95, interval = c(&quot;wilson&quot;, &quot;beta&quot;), ...)</div>
+<div class="purp">Probability that the crop completes its cycle (thermal maturity) before a deadline.</div>
+<div class="ret">→ S3 acr_completion with $replicates, $summary (probabilities + interval), $maturity_distribution, $failure_reasons, $crop_id, $cultivar, provenance.</div></div><div class="fn"><div class="sig">climaterisk_sowing(x, crop = NULL, hazards = NULL, sowing_dates = NULL, constraints = NULL, objectives = NULL, completion_min = NULL, pareto = TRUE, weights = NULL, uncertainty = NULL, backend = &quot;auto&quot;, ...)</div>
+<div class="purp">Evaluate candidate sowing dates under hard constraints and Pareto dominance — no hidden score.</div>
+<div class="ret">→ S3 acr_sowing with $candidates, $risk_matrix, $stage_risk, $completion, $events, $constraints, $objectives, $pareto_enabled, $weights, $utility_method, $window (evaluable coverage vs feasibility separated), $crop_id, $cu …</div></div><div class="fn"><div class="sig">climaterisk_compare(..., metric = c(&quot;risk&quot;, &quot;completion&quot;, &quot;window&quot;, &quot;scenario_change&quot;), align = c(&quot;intersection&quot;, &quot;union&quot;), rank = c(&quot;none&quot;, &quot;pareto&quot;), conf = 0.95, labels = NULL)</div>
+<div class="purp">Align and contrast compatible risk/completion/sowing/scenario results with definition audits.</div>
+<div class="ret">→ S3 acr_comparison with $aligned, $contrasts (vs first object), $uncertainty, $definition_audit, $decision_audit, $ranked, $metric, $align, $labels, $conf, provenance.</div></div></section><section><h2>6 · Uncertainty &amp; interpretation</h2><div class="fn"><div class="sig">climaterisk_uncertainty(object, sources = NULL, method = c(&quot;bootstrap&quot;, &quot;monte_carlo&quot;, &quot;ensemble&quot;, &quot;decompose&quot;), R = 1000L, block_length = NULL, distributions = NULL, conf = 0.95, seed = 20260831L, parallel = FALSE, ...)</div>
+<div class="purp">Propagate uncertainty (year-cluster bootstrap, Monte Carlo, ensemble spread, or variance decomposition).</div>
+<div class="ret">→ acr_uncertainty — summary (incl. mc_se, interval_method, status), aligned draws</div></div><div class="fn"><div class="sig">climaterisk_table(x, threshold = NULL, language = c(&quot;en&quot;, &quot;pt-BR&quot;), ...)</div>
+<div class="purp">Re-present a result as a non-causal interpretation table (estimate, labelled interval, reference, reading) without recomputing.</div>
+<div class="ret">→ plain tibble (tbl_df/tbl/data.frame, *no* acr_* class) — columns stratum</div></div></section><section><h2>7 · Bayesian layer</h2><div class="fn"><div class="sig">climaterisk_bayes_risk(x, threshold = 0.20, rope_delta = 0.02, conf = 0.95, prior = c(&quot;empirical_bayes&quot;, &quot;fixed&quot;, &quot;jeffreys&quot;, &quot;uniform&quot;), prior_mu = NULL, prior_kappa = NULL, draws = 20000L, seed = 20261223L, group_cols = NULL, ...)</div>
+<div class="purp">Bayesian per-stratum event probability with beta-binomial partial pooling and a ROPE decision reading.</div>
+<div class="ret">→ acr_bayes — summary (counts, raw frequency, prior shapes, posterior mean/median/sd, HDI</div></div><div class="fn"><div class="sig">climaterisk_bayes_brms(data, group = &quot;stage_id&quot;, threshold = 0.20, rope_delta = 0.02, conf = 0.95, prior_scales = c(1, 2.5), chains = 4L, iter = 4000L, seed = 20261223L, ...)</div>
+<div class="purp">Full-Bayes hierarchical logistic stage risk via brms/Stan, propagating hyperparameter uncertainty.</div>
+<div class="ret">→ acr_bayes_brms — summary (per prior scale × group level, probability scale:</div></div></section><section><h2>8 · Extremes &amp; dependence (new techniques)</h2><div class="fn"><div class="sig">climaterisk_extremes_trend(x, covariate = NULL, return_periods = c(10, 20, 50), eval_covariate = NULL, horizon = 30L, horizon_covariates = NULL, sigma_trend = FALSE, conf = 0.95, bootstrap = 499L, seed = 20261223L, min_years = 20L, warn_years = 30L, ...)</div>
+<div class="purp">Non-stationary GEV for block maxima with covariate trend, LR test vs stationary, and horizon risk.</div>
+<div class="ret">→ acr_extremes_trend — parameters, lr_test, return_levels (parametric-bootstrap</div></div><div class="fn"><div class="sig">climaterisk_pot(x, threshold = NULL, threshold_quantile = 0.95, decluster_gap = 3L, return_periods = c(10, 20, 50), obs_per_year = 365.25, stability_quantiles = seq(0.90, 0.99, by = 0.01), conf = 0.95, bootstrap = 499L, seed = 20261223L, min_clusters = 20L, ...)</div>
+<div class="purp">Peaks-over-threshold GPD fit to declustered exceedances, with threshold-stability diagnostics.</div>
+<div class="ret">→ acr_pot — parameters, return_levels (parametric-bootstrap percentile incl …</div></div><div class="fn"><div class="sig">climaterisk_dependence(x, y = NULL, quantile = 0.90, families = c(&quot;gaussian&quot;, &quot;frank&quot;, &quot;clayton&quot;, &quot;gumbel&quot;), conf = 0.95, bootstrap = 999L, seed = 20261223L, labels = c(&quot;hazard_1&quot;, &quot;hazard_2&quot;), ...)</div>
+<div class="purp">Quantify joint exceedance of two paired hazards with native bivariate copulas (incl. tail dependence).</div>
+<div class="ret">→ acr_dependence — families (all fits, AIC weights, Kendall tau, lambda_L/lambda_U)</div></div><div class="fn"><div class="sig">climaterisk_conformal(data, alpha = 0.10, method = c(&quot;split&quot;, &quot;weighted&quot;), decay = NULL, group_col = &quot;group&quot;, time_col = &quot;time&quot;, min_calibration = 20L, outcome_type = c(&quot;continuous&quot;, &quot;probability&quot;), ...)</div>
+<div class="purp">Split / recency-weighted conformal prediction intervals, by stage/group, with empirical coverage.</div>
+<div class="ret">→ acr_conformal — intervals, coverage (overall + per group when test outcomes supplied</div></div></section><section><h2>9 · Ensembles, storylines &amp; bias adjustment</h2><div class="fn"><div class="sig">climaterisk_partition(data, value = &quot;value&quot;, period = &quot;period&quot;, model = &quot;model&quot;, scenario = &quot;scenario&quot;, member = &quot;member&quot;, ...)</div>
+<div class="purp">Hawkins–Sutton partition of ensemble variance (scenario/model/interaction/internal) per period.</div>
+<div class="ret">→ acr_partition — components (period × component: variance component, fraction, status)</div></div><div class="fn"><div class="sig">climaterisk_storylines(data, storyline = &quot;storyline&quot;, value = &quot;value&quot;, period = &quot;period&quot;, quantiles = c(0.10, 0.90), ...)</div>
+<div class="purp">Storyline-conditional ensemble summaries (n, median/mean, dispersion quantiles) with no probability attached.</div>
+<div class="ret">→ acr_storylines — summary (every row carries</div></div><div class="fn"><div class="sig">climaterisk_bias_adjust(obs_hist, mod_hist, mod_future, method = c(&quot;qdm&quot;, &quot;cdft&quot;, &quot;qm&quot;), type = c(&quot;additive&quot;, &quot;multiplicative&quot;), signal_quantiles = c(0.5, 0.9, 0.95, 0.99), validate_split = FALSE, ...)</div>
+<div class="purp">Bias-adjust a future model series against historical observations (QDM default; CDF-t; QM only labelled).</div>
+<div class="ret">→ acr_bias_adjust — adjusted, signal (future-minus-historical before/after, mean +</div></div></section><section><h2>10 · Forecast, space &amp; ZARC</h2><div class="fn"><div class="sig">climaterisk_forecast(forecast, observed, case = &quot;case_id&quot;, member = &quot;member&quot;, event = &quot;occurred&quot;, observed_event = &quot;observed&quot;, group_by = NULL, reference = c(&quot;leave_one_out_climatology&quot;, &quot;climatology&quot;), fair = TRUE, reliability_bins = 5L, roc_thresholds = NULL, decision_thresholds = seq(0, 1, by = 0.1), cost_loss = NULL, conf = 0.95, min_cases = 10L)</div>
+<div class="purp">Verify probabilistic event forecasts against hindcast observations (Brier skill, reliability, ROC, value).</div>
+<div class="ret">→ acr_forecast — probabilities, scores (Brier/fair-Brier skill vs reference)</div></div><div class="fn"><div class="sig">climaterisk_map(x, metric, geometry = NULL, method = c(&quot;native_grid&quot;, &quot;join&quot;, &quot;interpolate&quot;), interpolation = NULL, mask = NULL, crs = NULL, uncertainty = TRUE, backend = c(&quot;auto&quot;, &quot;terra&quot;, &quot;sf&quot;), ...)</div>
+<div class="purp">Spatialize an already-computed risk metric as an auditable layer (sf points/join or terra native grid).</div>
+<div class="ret">→ acr_map — layer, metric, backend, method, uncertainty_retained, coverage</div></div><div class="fn"><div class="sig">climaterisk_zarc(source = c(&quot;bundled&quot;, &quot;file&quot;, &quot;official&quot;), path = NULL, crop = NULL, uf = NULL, municipality = NULL, soil_class = NULL, cycle_group = NULL, season = NULL, compare = NULL, cache = TRUE, ...)</div>
+<div class="purp">Import/filter ZARC planting-risk tables and optionally compare an `acr_sowing` window against them.</div>
+<div class="ret">→ acr_zarc — zarc (filtered wide tibble), long, filters, source_metadata</div></div></section><section><h2>11 · Workflow &amp; report</h2><div class="fn"><div class="sig">climaterisk_workflow(plan, stages = TRUE, indices = TRUE, extremes = TRUE, probability = TRUE, completion = FALSE, sowing = FALSE, compound = FALSE, uncertainty = FALSE, map = FALSE, cache = FALSE, seed = NULL, ...)</div>
+<div class="purp">Execute selected pipeline layers from an `AcrPlan` as an auditable sequential workflow, keeping intermediates.</div>
+<div class="ret">→ acr_workflow — plan, graph (dependency graph), results (every intermediate, starting</div></div><div class="fn"><div class="sig">climaterisk_report(x, format = c(&quot;html&quot;, &quot;pdf&quot;, &quot;docx&quot;, &quot;md&quot;), template = c(&quot;standard&quot;, &quot;technical&quot;, &quot;zarc_compare&quot;, &quot;scenario&quot;), output_file = NULL, language = c(&quot;en&quot;, &quot;pt-BR&quot;), include = c(&quot;methods&quot;, &quot;results&quot;, &quot;uncertainty&quot;, &quot;provenance&quot;), render = TRUE, table_max_rows = 50L, write_table_csv = TRUE, threshold = NULL, ...)</div>
+<div class="purp">Turn an existing result into a reproducible report (native Markdown; html/pdf/docx via Quarto/rmarkdown) without recomputing.</div>
+<div class="ret">→ acr_report — source (Markdown lines), file (rendered path or NULL), format</div></div></section>
+
+<section><h2>Minimal examples (abbreviated from the executed README examples, simulated teaching data — see README for self-contained versions)</h2>
+<h3>Stage risk with a calibrated interval</h3>
+<pre>w      &lt;- climaterisk_weather(d, station = "station",
+            variables = c(tmin="tmin", tmax="tmax", precip="precip"),
+            units = c(tmin="degC", tmax="degC", precip="mm"))
+crop   &lt;- climaterisk_crop("maize", "demo", stages = stages_df,
+            thermal = list(tbase = 10, tupper = 35))
+heat   &lt;- climaterisk_hazard("flowering heat", "heat",
+            threshold = 34, duration = 2, hazard_id = "heat34")
+stages &lt;- climaterisk_stage(w, crop, "02-01")
+ev     &lt;- climaterisk_extremes(w, heat, crop = crop, stages = stages)
+risk   &lt;- climaterisk_probability(ev, method = "wilson")
+climaterisk_table(risk, threshold = 0.20); plot(risk, threshold = 0.20)
+# flowering 11/40 → p = 0.275, Wilson [0.161, 0.428]; zero events
+# keep a non-degenerate interval, never [0, 0].</pre>
+<h3>Bayesian stage risk with partial pooling + ROPE</h3>
+<pre>counts &lt;- data.frame(stage_id = c("emergence","vegetative","flowering",
+                                  "grain_fill","maturity"),
+                     events = c(1,2,7,4,0), n = c(20,20,20,18,15))
+bayes &lt;- climaterisk_bayes_risk(counts, threshold = 0.20,
+           rope_delta = 0.02, draws = 8000, group_cols = "stage_id")
+bayes$summary; bayes$sensitivity   # prior sensitivity is mandatory output
+climaterisk_table(bayes); plot(bayes)  # posterior_hdi, never a CI</pre>
+<h3>Joint exceedance with tail-dependence reporting</h3>
+<pre>dep &lt;- climaterisk_dependence(x_heat, x_dryness, quantile = 0.90,
+         bootstrap = 199, labels = c("heat","dryness"))
+dep$families; dep$joint; plot(dep, type = "joint")
+# family choice is selection under uncertainty, not truth;
+# Gaussian/Frank λU = 0 triggers an explicit warning.</pre>
+<h3>Non-stationary extremes</h3>
+<pre>fit &lt;- climaterisk_extremes_trend(maxima, covariate = years,
+         return_periods = c(10,20,50), horizon = 20, bootstrap = 199)
+fit$lr_test; fit$return_levels; fit$horizon; plot(fit)
+pot &lt;- climaterisk_pot(daily, threshold_quantile = 0.98,
+         return_periods = c(10,20,50), bootstrap = 199)
+pot$return_levels; head(pot$stability)</pre></section>
+
+<section class="warn"><h2>Traps — read before interpreting</h2><ul>
+<li><b>Estimand is per stage.</b> Pooling stages/sowing dates changes the question and warns; bootstrap resamples year-clusters, preserving pairing.</li>
+<li><b>Honest denominator.</b> NA / partial years are <code>n_invalid</code>, never “no event”. Missing hazard days invalidate the exposure under every <code>na_policy</code>.</li>
+<li><b>Interval kinds are not interchangeable:</b> Wilson CI, posterior HDI, ensemble dispersion (not a CI), conformal interval — always labelled, never merged.</li>
+<li><b>MC-SE bounds reading:</b> probabilities carry Monte Carlo SE (floor 1/draws in the Bayes layer); uncertainty draws require R ≥ 200.</li>
+<li><b>Short series:</b> GEV trend warns &lt; 30 blocks, errors &lt; 20; POT warns &lt; 20 clusters, errors &lt; 5.</li>
+<li><b>Reserved options error by design</b> — e.g. <code>extremes(backend="extRemes")</code>, <code>compound(method="copula")</code> (use <code>climaterisk_dependence()</code>), <code>map(method="interpolate")</code> (no silent interpolation), <code>uncertainty(parallel=TRUE)</code>.</li>
+<li><b>Storylines carry no probability</b> — input with a <code>probability</code>/<code>weight</code> column errors. Bundled ZARC is a synthetic fixture, not an official recommendation.</li>
+<li><b>Sowing feasibility/Pareto use point estimates</b> (declared); read the Wilson bands before ranking neighbouring dates. No weighted score without your explicit weights.</li>
+</ul></section>
+
+<section class="warn"><h2>Declared calibration &amp; limitations (measured, known truth)</h2>
+<table><tr><th>Quantity</th><th>Measured</th><th>Consequence</th></tr>
+<tr><td>Wilson interval (probability)</td><td>coverage 0.904–0.984</td><td>replaces the degenerate percentile interval; k = 0 never [0, 0]</td></tr>
+<tr><td>Bayes HDI, strong heterogeneity</td><td>0.9175 for nominal 95%</td><td>empirical-Bayes default does not propagate hyperparameter uncertainty; use brms layer for full Bayes</td></tr>
+<tr><td>POT return-level CI</td><td>coverage 0.860</td><td>read as approximate, not nominal 95%</td></tr>
+<tr><td>GEV return-level CI</td><td>coverage ≈ 0.933</td><td>PER is plug-in, not Bayesian predictive</td></tr>
+<tr><td>Conformal</td><td>0.901 exchangeable; 0.420 under drift (split) — nominal 90%</td><td>marginal guarantee only; drift breaks it</td></tr>
+<tr><td>Bias-adjust signal error</td><td>QDM 0.016 · CDF-t 0.357 · QM −0.510</td><td>QDM default; QM labelled trend_preserving = FALSE</td></tr>
+</table>
+<p>Interpretation is <b>non-causal</b>; a hazard proxy is not a yield outcome. Partition fractions are shares of ensemble spread (negatives reported, never truncated), not probabilities or causal attribution. Bias adjustment is univariate: spells and compound dependence are not preserved by construction.</p></section>
+
+<footer>agriClimateRisk 1.2.0 · Walter Esfrain Pereira &amp; Magali Haidee Pereira Martinez · Signatures checked against the 1.2.0 source (formals) and man pages; coverage 37/37 exports. Examples use simulated teaching data — not field results or agronomic recommendations. Full detail: package README, vignettes v00–v23 and <code>climaterisk_capabilities()</code>.</footer>
+</div></body></html>

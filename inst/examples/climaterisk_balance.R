@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 w <- utils::read.csv(system.file("extdata","acr_demo_semiarid.csv",package="agriClimateRisk"))
 w <- climaterisk_weather(w,station="station",lon="lon",lat="lat",variables=c(tmin="tmin",tmax="tmax",precip="precip",rh="rh",wind="wind",radiation="radiation"),units=c(tmin="degC",tmax="degC",precip="mm",rh="%",wind="m/s",radiation="MJ/m2/day"))
 crop <- climaterisk_crop("maize","demo",stages=data.frame(stage_id=c("veg","flower","fill","maturity"),thermal_end=c(400,800,1200,1600)),thermal=list(tbase=10,tupper=35),water=list(kc=1.05,p=.5,root_depth_m=1),source="synthetic teaching")

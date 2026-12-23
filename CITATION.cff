@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it as below. Version 1.2.0
+  is the final version closed on 2026-12-23; publication (repository,
+  tag/release, DOI) is pending its own approval gate, so no DOI or
+  canonical repository URL is claimed yet.
+title: "agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops"
+type: software
+authors:
+  - given-names: Walter Esfrain
+    family-names: Pereira
+    email: walterufpb@yahoo.com.br
+    orcid: "https://orcid.org/0000-0003-1085-0191"
+  - given-names: Magali Haidee
+    family-names: Pereira Martinez
+    orcid: "https://orcid.org/0009-0009-5419-959X"
+version: 1.2.0
+date-released: 2026-12-23
+license: MIT
+abstract: >-
+  Auditable, stage-aware agroclimatic risk analysis for crops:
+  weather standardization and QC, crop/hazard/plan specifications,
+  phenology, water balance, single and compound hazards, calibrated
+  historical probabilities, sowing decisions, uncertainty
+  propagation, interpretation tables and plots, spatial layers, ZARC
+  comparison, climate scenarios, crop-model output adapters,
+  hindcast verification, workflows, reporting, and a Bayesian /
+  new-techniques layer.
+keywords:
+  - agroclimatic risk
+  - phenology
+  - compound events
+  - extreme value analysis
+  - Bayesian partial pooling
+  - ZARC

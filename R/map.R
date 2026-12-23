@@ -112,7 +112,7 @@
     .acr_abort("The optional package {.pkg terra} is required for backend='terra'.")
   }
   if (!is.null(geometry)) {
-    .acr_abort("Version 0.7.0 does not assign tabular results to a supplied SpatRaster by row order. Provide explicit longitude/latitude columns and use method='native_grid'.")
+    .acr_abort("The current version does not assign tabular results to a supplied SpatRaster by row order. Provide explicit longitude/latitude columns and use method='native_grid'.")
   }
   coords <- .acr_map_coords(tab)
   if (is.null(coords)) .acr_abort("backend='terra' requires longitude/latitude columns for native grid construction.")
@@ -145,17 +145,17 @@
 #'
 #' Spatializes an already computed metric. Mapping does not recalculate risk,
 #' interpolate values by default, or convert missing spatial support into low
-#' risk. Version 0.7.0 supports direct point/vector mapping with `sf` and
-#' regular native grids with `terra`. Version 0.9.0 also supports optional
+#' risk. The current version supports direct point/vector mapping with `sf` and
+#' regular native grids with `terra`. The current version also supports optional
 #' chunked vector-key matching for large `sf` joins without changing values.
 #'
 #' @param x A supported agriClimateRisk result or data frame.
 #' @param metric Numeric or logical metric column to map.
 #' @param geometry Optional `sf` geometry. Supplied `SpatRaster` assignment is
-#'   intentionally not performed by row order in version 0.7.0.
+#'   intentionally not performed by row order in the current version.
 #' @param method `join` or `native_grid`. `interpolate` is reserved until a
 #'   validated interpolation module is available.
-#' @param interpolation Must be `NULL` in version 0.7.0.
+#' @param interpolation Must be `NULL` in the current version.
 #' @param mask Optional mask reserved for a later raster masking extension.
 #' @param crs Optional CRS. Coordinate-only inputs default to EPSG:4326.
 #' @param uncertainty Retain `lower` and `upper` columns/layers when available.
@@ -164,6 +164,29 @@
 #'   `chunk_size` for memory-bounded vector-key matching.
 #' @return An S3 `acr_map` object.
 #' @export
+#' @seealso [climaterisk_probability()], [climaterisk_sowing()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_map.R`.
+#' @references
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#' @examples
+#'
+#' # Extended examples: inst/examples/climaterisk_map.R
+#' d <- read.csv(system.file("extdata",
+#'                           "acr_demo_spatial_risk.csv",
+#'                           package = "agriClimateRisk"))
+#' # sf/terra are optional Suggests; the call is guarded so the
+#' # example also runs without them (declared, not silent).
+#' if (requireNamespace("sf", quietly = TRUE)) {
+#'   m <- climaterisk_map(d, "heat_risk", backend = "sf",
+#'                        method = "native_grid")
+#'   summary(m)
+#' } else {
+#'   message("sf not installed; map example skipped (declared).")
+#' }
 climaterisk_map <- function(
   x,
   metric,
@@ -182,10 +205,10 @@ climaterisk_map <- function(
     .acr_abort("{.arg uncertainty} must be one non-missing logical value.")
   }
   if (method == "interpolate" || !is.null(interpolation)) {
-    .acr_abort("Spatial interpolation is intentionally disabled in version 0.7.0. Mapping must preserve observed/computed spatial support until interpolation methods receive separate validation.")
+    .acr_abort("Spatial interpolation is intentionally disabled in the current version. Mapping must preserve observed/computed spatial support until interpolation methods receive separate validation.")
   }
   if (!is.null(mask)) {
-    .acr_abort("Raster masking is reserved for the validated raster extension; {.arg mask} must be NULL in version 0.7.0.")
+    .acr_abort("Raster masking is reserved for the validated raster extension; {.arg mask} must be NULL in the current version.")
   }
   dots <- list(...)
   unknown <- setdiff(names(dots), c("join_by", "chunk_size"))
@@ -214,7 +237,7 @@ climaterisk_map <- function(
     method_used <- method
   }
   if (backend == "terra" && method != "native_grid") {
-    .acr_abort("backend='terra' requires method='native_grid' in version 0.7.0.")
+    .acr_abort("backend='terra' requires method='native_grid' in the current version.")
   }
   if (backend == "sf") {
     res <- .acr_map_sf(tab, metric, geometry = geometry, crs = crs, join_by = join_by, uncertainty = uncertainty, chunk_size = chunk_size)

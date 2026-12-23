@@ -1,6 +1,6 @@
 #' Define an auditable agriClimateRisk analysis plan
 #'
-#' Version 0.9.0 can freeze weather, crop, hazard definitions, sowing dates,
+#' The current version can freeze weather, crop, hazard definitions, sowing dates,
 #' backend policy, seed, uncertainty, and an optional `AcrScenarioSpec`.
 #'
 #' @param weather `acr_weather` object.
@@ -17,6 +17,38 @@
 #' @param metadata Additional metadata.
 #' @return An S7 `AcrPlan` object.
 #' @export
+#' @seealso [AcrPlan()], [climaterisk_workflow()], [climaterisk_doctor()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_plan.R`.
+#' @references
+#'
+#'   Vaughan, D. et al. S7: an object oriented system
+#'   successor to S3 and S4. R package. Specification objects only;
+#'   result objects remain S3 for interoperability.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' plan <- climaterisk_plan(w, crop, list(heat),
+#'                          sowing_dates = c("01-15", "02-01"),
+#'                          seed = 1)
+#' plan
 climaterisk_plan <- function(
   weather,
   crop = NULL,

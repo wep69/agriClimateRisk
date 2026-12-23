@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 read_demo <- function(name) read.csv(system.file("extdata", name, package="agriClimateRisk"), check.names=FALSE)
 make_weather <- function() {
   d <- read_demo("acr_demo_tropical.csv")

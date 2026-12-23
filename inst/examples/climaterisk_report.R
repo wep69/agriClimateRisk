@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 # Three agronomic examples for climaterisk_report().
 # Reporting does not recompute scientific analyses.
 

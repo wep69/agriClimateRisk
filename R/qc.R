@@ -71,6 +71,24 @@
 #'   ...
 #' )
 #' @export
+#' @seealso [climaterisk_weather()], [climaterisk_doctor()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_qc.R`.
+#' @references
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' q <- climaterisk_qc(w)
+#' summary(q)
 climaterisk_qc <- function(
   x,
   checks = c("duplicates", "bounds", "consistency", "missing", "flatline", "jumps", "units", "resolution"),
@@ -88,7 +106,7 @@ climaterisk_qc <- function(
   impute <- .acr_match_arg(impute, c("none", "linear", "climatology", "backend"), "impute")
   allowed <- c("duplicates", "bounds", "consistency", "missing", "flatline", "jumps", "units", "resolution")
   if (any(!checks %in% allowed)) .acr_abort("Unknown QC checks: {paste(setdiff(checks, allowed), collapse = ', ')}.")
-  if (backend != "native") .acr_abort("Version 0.7.0 implements only backend = 'native' for QC.")
+  if (backend != "native") .acr_abort("The current version implements only backend = 'native' for QC.")
   if (action == "repair" && impute == "none") .acr_abort("Repair requires an explicit imputation method.")
   if (impute == "backend") .acr_abort("Backend imputation is reserved for a later release.")
   if (is.null(max_gap)) max_gap <- Inf

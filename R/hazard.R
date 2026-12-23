@@ -31,7 +31,7 @@
 #' Define a validated agroclimatic hazard
 #'
 #' Separates the scientific definition of a hazard from event detection. In
-#' version 0.7.0 disease-favorable and lodging-proxy hazards are explicit
+#' the current version, disease-favorable and lodging-proxy hazards are explicit
 #' multivariate weather rules stored in `parameters$clauses`; they are not
 #' interpreted as disease incidence or mechanistic lodging probability.
 #'
@@ -55,6 +55,23 @@
 #' @param validate Run S7 validation.
 #' @return An S7 `AcrHazard` object.
 #' @export
+#' @seealso [AcrHazard()], [climaterisk_extremes()], [climaterisk_compound()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_hazard.R`.
+#' @references
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#'
+#'   Zscheischler, J. et al. (2018). Future climate risk from
+#'   compound events. Nature Climate Change, 8, 469-477.
+#' @examples
+#'
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' heat@type
 climaterisk_hazard <- function(
   name,
   type,

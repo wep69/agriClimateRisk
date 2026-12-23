@@ -16,6 +16,15 @@ S3method(as.data.frame,acr_stage)
 S3method(as.data.frame,acr_uncertainty)
 S3method(as.data.frame,acr_workflow)
 S3method(as.data.frame,acr_zarc)
+S3method(plot,acr_balance)
+S3method(plot,acr_completion)
+S3method(plot,acr_compound)
+S3method(plot,acr_event)
+S3method(plot,acr_forecast)
+S3method(plot,acr_risk)
+S3method(plot,acr_scenario)
+S3method(plot,acr_sowing)
+S3method(plot,acr_uncertainty)
 S3method(print,acr_balance)
 S3method(print,acr_capabilities)
 S3method(print,acr_comparison)
@@ -53,6 +62,50 @@ S3method(summary,acr_stage)
 S3method(summary,acr_uncertainty)
 S3method(summary,acr_workflow)
 S3method(summary,acr_zarc)
+S3method(as.data.frame,acr_bayes)
+S3method(as.data.frame,acr_bayes_brms)
+S3method(as.data.frame,acr_bias_adjust)
+S3method(as.data.frame,acr_conformal)
+S3method(as.data.frame,acr_dependence)
+S3method(as.data.frame,acr_extremes_trend)
+S3method(as.data.frame,acr_partition)
+S3method(as.data.frame,acr_pot)
+S3method(as.data.frame,acr_storylines)
+S3method(plot,acr_bayes)
+S3method(plot,acr_bias_adjust)
+S3method(plot,acr_conformal)
+S3method(plot,acr_dependence)
+S3method(plot,acr_extremes_trend)
+S3method(plot,acr_partition)
+S3method(plot,acr_pot)
+S3method(plot,acr_storylines)
+S3method(print,acr_bayes)
+S3method(print,acr_bayes_brms)
+S3method(print,acr_bias_adjust)
+S3method(print,acr_conformal)
+S3method(print,acr_dependence)
+S3method(print,acr_extremes_trend)
+S3method(print,acr_partition)
+S3method(print,acr_pot)
+S3method(print,acr_storylines)
+S3method(summary,acr_bayes)
+S3method(summary,acr_bayes_brms)
+S3method(summary,acr_bias_adjust)
+S3method(summary,acr_conformal)
+S3method(summary,acr_dependence)
+S3method(summary,acr_extremes_trend)
+S3method(summary,acr_partition)
+S3method(summary,acr_pot)
+S3method(summary,acr_storylines)
+export(climaterisk_bayes_brms)
+export(climaterisk_bayes_risk)
+export(climaterisk_bias_adjust)
+export(climaterisk_conformal)
+export(climaterisk_dependence)
+export(climaterisk_extremes_trend)
+export(climaterisk_partition)
+export(climaterisk_pot)
+export(climaterisk_storylines)
 export(AcrCrop)
 export(AcrHazard)
 export(AcrPlan)
@@ -76,15 +129,56 @@ export(climaterisk_report)
 export(climaterisk_scenario)
 export(climaterisk_sowing)
 export(climaterisk_stage)
+export(climaterisk_table)
 export(climaterisk_uncertainty)
 export(climaterisk_weather)
 export(climaterisk_workflow)
 export(climaterisk_zarc)
+importFrom(graphics,
+  abline,
+  axis,
+  axis.Date,
+  axTicks,
+  legend,
+  lines,
+  mtext,
+  par,
+  plot,
+  points,
+  polygon,
+  rect,
+  segments,
+  text
+)
+importFrom(grDevices,
+  adjustcolor
+)
 importFrom(stats,
   aggregate,
   approx,
+  approxfun,
   ave,
-  setNames
+  cor,
+  integrate,
+  median,
+  na.omit,
+  optim,
+  optimize,
+  pbeta,
+  pchisq,
+  plogis,
+  pnorm,
+  qbeta,
+  qchisq,
+  qlogis,
+  qnorm,
+  quantile,
+  rbeta,
+  rpois,
+  runif,
+  sd,
+  setNames,
+  uniroot
 )
 importFrom(utils,
   capture.output,

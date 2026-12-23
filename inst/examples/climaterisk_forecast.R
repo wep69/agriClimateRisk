@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 # Three agronomic examples for climaterisk_forecast().
 # The bundled hindcasts are deterministic synthetic event forecasts.
 

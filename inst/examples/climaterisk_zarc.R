@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 # Example 1: inspect the offline schema-compatible teaching fixture
 z1 <- climaterisk_zarc(
   source="bundled", crop="MILHO_DEMO", uf="PB",

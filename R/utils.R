@@ -122,6 +122,49 @@
   cbind(lower = pmax(0, ctr-half), upper = pmin(1, ctr+half))
 }
 
+# Fase 1 (1.0.0.9001): calibrated binomial interval helpers.
+# Wilson is the default interval for a binary probability: exact-enumeration
+# coverage at nominal 95% is 0.914-0.979 over n in {5,10,20,30} x
+# p in {0.05,...,0.8} (see fase1 simulation report), versus 0.23-0.65 for the
+# former percentile bootstrap in the small-p/small-n regime.  k=0 or k=n never
+# yields a degenerate [0,0]/[1,1] Wilson interval.
+.acr_binom_interval <- function(k, n, conf = 0.95, method = c("wilson", "beta")) {
+  method <- match.arg(method)
+  if (method == "wilson") return(.acr_wilson(k, n, conf))
+  alpha <- (1 - conf) / 2
+  cbind(lower = stats::qbeta(alpha, 1 + k, 1 + n - k),
+        upper = stats::qbeta(1 - alpha, 1 + k, 1 + n - k))
+}
+
+.acr_prob_status <- function(k, n, min_n = 10L) {
+  ifelse(n <= 0, "no_valid_exposure",
+    ifelse(k <= 0, "zero_events",
+      ifelse(k >= n, "all_events",
+        ifelse(n < min_n, "small_n", "ok"))))
+}
+
+# Preserve the caller's RNG stream: run fun() under `seed`, restore on exit.
+.acr_with_seed <- function(seed, fun) {
+  had <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  old <- if (had) get(".Random.seed", envir = .GlobalEnv) else NULL
+  on.exit({
+    if (had) assign(".Random.seed", old, envir = .GlobalEnv)
+    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+      rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
+  set.seed(as.integer(seed))
+  fun()
+}
+
+.acr_scalar_finite <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
+
+# Candidate risk metric columns, excluding uncertainty companions
+# (risk_<id>_se/_mc_se/_lower/_upper/_status added in Fase 1).
+.acr_risk_metric_cols <- function(nms) {
+  z <- grep("^risk_", nms, value = TRUE)
+  z[!grepl("_(se|mc_se|lower|upper|status)$", z)]
+}
+
 .acr_run_groups <- function(flag, break_on_na = TRUE) {
   f <- flag
   if (break_on_na) f[is.na(f)] <- FALSE
@@ -170,8 +213,8 @@
   }
   if (!is.null(years)) {
     yy <- sort(unique(suppressWarnings(as.integer(years))))
-    if (anyNA(yy)) .acr_abort("Historical {.arg years_members} must contain calendar years in version 0.6.0.")
-    if (length(yy) > 1L && any(diff(yy) != 1L)) .acr_abort("Historical years selected through AcrPlan must be consecutive in version 0.6.0 so thermal phenology is not computed across artificial calendar gaps.")
+    if (anyNA(yy)) .acr_abort("Historical {.arg years_members} must contain calendar years in the current version.")
+    if (length(yy) > 1L && any(diff(yy) != 1L)) .acr_abort("Historical years selected through AcrPlan must be consecutive in the current version so thermal phenology is not computed across artificial calendar gaps.")
     d <- d[.acr_year(d$.date) %in% yy, , drop = FALSE]
   }
   if (!nrow(d)) .acr_abort("The {context} filters leave no weather observations.")
@@ -185,46 +228,56 @@
 }
 
 
+# One row per valid exposure (site x year x sowing x stage).  Fase 1 fix:
+# the former version collapsed stages within a case and marked `occurred`
+# when an event happened in ANY stage, so bootstrap/compound estimated
+# P(event in some stage) instead of the stage-specific probability reported
+# by climaterisk_probability().  Events recorded on invalid exposures never
+# count, because only valid exposures enter and matching is per exposure.
 .acr_event_case_table <- function(x, expected_stage_ids = NULL) {
   if (!inherits(x, "acr_event")) .acr_abort("Internal event-case extraction requires an acr_event object.")
   ex <- x$exposure
   if (!nrow(ex)) return(tibble::tibble())
-  ex <- ex[ex$valid_exposure %in% TRUE, , drop = FALSE]
-  if (!nrow(ex)) return(tibble::tibble())
   if (!"sowing_id" %in% names(ex)) ex$sowing_id <- NA_character_
   if (!"sowing_date" %in% names(ex)) ex$sowing_date <- as.Date(NA)
   if (!"stage_id" %in% names(ex)) ex$stage_id <- NA_character_
-  ex$sowing_key <- ifelse(is.na(ex$sowing_date), NA_character_, format(ex$sowing_date, "%m-%d"))
-  base_key <- paste(ex$.site_id, ex$year, ifelse(is.na(ex$sowing_id), "", ex$sowing_id), sep = "\r")
-  sp <- split(seq_len(nrow(ex)), base_key)
-  rows <- lapply(sp, function(ii) {
-    z <- ex[ii, , drop = FALSE]
-    observed_stages <- unique(stats::na.omit(z$stage_id))
-    stage_complete <- is.null(expected_stage_ids) || all(expected_stage_ids %in% observed_stages)
-    tibble::tibble(
-      .site_id = z$.site_id[1], year = z$year[1], sowing_id = z$sowing_id[1],
-      sowing_date = z$sowing_date[1], sowing_key = z$sowing_key[1],
-      valid_exposure = all(z$valid_exposure %in% TRUE) && stage_complete
-    )
-  })
-  out <- tibble::as_tibble(do.call(rbind, rows))
-  out <- out[out$valid_exposure %in% TRUE, , drop = FALSE]
-  if (!nrow(out)) return(out)
-  out$occurred <- FALSE
+  ex <- ex[ex$valid_exposure %in% TRUE, , drop = FALSE]
+  if (!nrow(ex)) return(tibble::tibble())
+  if (!is.null(expected_stage_ids)) {
+    case_key <- paste(ex$.site_id, ex$year,
+                      ifelse(is.na(ex$sowing_id), "", ex$sowing_id), sep = "\r")
+    keep <- vapply(split(seq_len(nrow(ex)), case_key), function(ii)
+      all(expected_stage_ids %in% unique(stats::na.omit(ex$stage_id[ii]))), logical(1))
+    ex <- ex[case_key %in% names(keep)[keep], , drop = FALSE]
+    if (!nrow(ex)) return(tibble::tibble())
+  }
+  out <- tibble::tibble(
+    .site_id = ex$.site_id, year = ex$year, sowing_id = ex$sowing_id,
+    sowing_date = ex$sowing_date,
+    sowing_key = ifelse(is.na(ex$sowing_date), NA_character_, format(ex$sowing_date, "%m-%d")),
+    stage_id = ex$stage_id, valid_exposure = TRUE, occurred = FALSE,
+    hazard_id = x$hazard@hazard_id)
   if (nrow(x$events)) {
     ev <- x$events
-    evkey <- paste(ev$.site_id, ev$year, ifelse(is.na(ev$sowing_id), "", ev$sowing_id), sep = "\r")
-    outkey <- paste(out$.site_id, out$year, ifelse(is.na(out$sowing_id), "", out$sowing_id), sep = "\r")
+    if (!"sowing_id" %in% names(ev)) ev$sowing_id <- NA_character_
+    if (!"stage_id" %in% names(ev)) ev$stage_id <- NA_character_
+    norm <- function(v) ifelse(is.na(v), "", as.character(v))
+    evkey <- paste(ev$.site_id, ev$year, norm(ev$sowing_id), norm(ev$stage_id), sep = "\r")
+    outkey <- paste(out$.site_id, out$year, norm(out$sowing_id), norm(out$stage_id), sep = "\r")
     out$occurred <- outkey %in% unique(evkey)
   }
-  out$hazard_id <- x$hazard@hazard_id
   out
 }
 
+# Summarize draws across the draw/member dimension.  Fase 1 fix: `member`
+# (and `draw`) are excluded from grouping keys; the former version grouped by
+# member, returning one degenerate row per ensemble member (n_draws=1,
+# sd=NA).  `mc_se` is the Monte Carlo / finite-draw standard error of the
+# reported mean, sd/sqrt(n_draws); it is not the sampling SE of the estimand.
 .acr_quantile_summary <- function(draws, conf = 0.95) {
   if (!is.data.frame(draws) || !all(c("metric","value") %in% names(draws))) .acr_abort("Internal uncertainty draws must contain metric and value.")
   alpha <- (1-conf)/2
-  keys <- setdiff(names(draws), c("draw","value"))
+  keys <- setdiff(names(draws), c("draw","value","member"))
   if (!length(keys)) keys <- "metric"
   key <- .acr_group_key(draws, keys)
   sp <- split(seq_len(nrow(draws)), key)
@@ -233,7 +286,15 @@
     first <- z[1,keys,drop=FALSE]
     vals <- z$value[is.finite(z$value)]
     q <- if(length(vals)) stats::quantile(vals,c(alpha,0.5,1-alpha),names=FALSE,na.rm=TRUE) else rep(NA_real_,3)
-    cbind(first, tibble::tibble(n_draws=length(vals), mean=if(length(vals)) mean(vals) else NA_real_, sd=if(length(vals)>1L) stats::sd(vals) else NA_real_, lower=q[1], median=q[2], upper=q[3]))
+    sdv <- if(length(vals)>1L) stats::sd(vals) else NA_real_
+    cbind(first, tibble::tibble(
+      n_draws=length(vals),
+      mean=if(length(vals)) mean(vals) else NA_real_, sd=sdv,
+      mc_se=if(length(vals)>1L) sdv/sqrt(length(vals)) else NA_real_,
+      lower=q[1], median=q[2], upper=q[3],
+      min=if(length(vals)) min(vals) else NA_real_,
+      max=if(length(vals)) max(vals) else NA_real_,
+      degenerate=length(vals) <= 1L || !is.finite(sdv) || sdv == 0))
   })
   tibble::as_tibble(do.call(rbind,rows))
 }

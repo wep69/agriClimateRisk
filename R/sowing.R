@@ -28,7 +28,9 @@
     z <- ex_case[ii, , drop = FALSE]; n <- nrow(z); k <- sum(z$occurred)
     ci <- .acr_wilson(k, n, 0.95)[1, ]
     tibble::tibble(.site_id = z$.site_id[1], sowing_key = z$sowing_key[1], n = n,
-      events = k, probability = k/n, lower = ci[1], upper = ci[2])
+      events = k, probability = k/n, se = sqrt((k/n)*(1-k/n)/n), mc_se = NA_real_,
+      lower = ci[1], upper = ci[2], interval_method = "wilson",
+      status = .acr_prob_status(k, n, 10L))
   })
   tibble::as_tibble(do.call(rbind, rows))
 }
@@ -122,8 +124,11 @@
   if (!nrow(risk_long)) return(candidates)
   out <- candidates
   for (hid in unique(risk_long$hazard_id)) {
-    z <- risk_long[risk_long$hazard_id == hid, c(".site_id","sowing_key","probability"), drop=FALSE]
-    names(z)[3] <- paste0("risk_", hid)
+    cols <- intersect(c(".site_id","sowing_key","probability","se","mc_se","lower","upper","status"), names(risk_long))
+    z <- risk_long[risk_long$hazard_id == hid, cols, drop=FALSE]
+    names(z)[names(z)=="probability"] <- paste0("risk_", hid)
+    for (nm in intersect(c("se","mc_se","lower","upper","status"), names(z)))
+      names(z)[names(z)==nm] <- paste0("risk_", hid, "_", nm)
     out <- merge(out, z, by=c(".site_id","sowing_key"), all.x=TRUE, sort=FALSE)
   }
   tibble::as_tibble(out)
@@ -147,12 +152,53 @@
 #' @param pareto Identify Pareto-efficient feasible dates.
 #' @param weights Optional explicit weights for a min-max normalized utility.
 #' @param uncertainty Optional named uncertainty specification stored in the sowing result for a later explicit `climaterisk_uncertainty()` call. It is not executed implicitly.
-#' @param backend `auto` or `native` in version 0.7.0.
+#' @param backend `auto` or `native` in the current version.
 #' @param ... Optional named arguments: `deadline`; `fatal_hazards`; `balance`
 #'   (precomputed `acr_balance`) or `soil` plus water-balance arguments for
 #'   water-deficit/water-excess hazards.
 #' @return An S3 `acr_sowing` object.
 #' @export
+#' @seealso [climaterisk_completion()], [climaterisk_compare()], [climaterisk_zarc()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_sowing.R`.
+#' @references
+#'
+#'   Pareto, V. (1896). Cours d'economie politique. Rouge.
+#'   (Non-dominated solutions are used here only with declared objectives
+#'   and constraints; no preference is inferred.)
+#'
+#'   Wilson, E. B. (1927). Probable inference, the law of
+#'   succession, and statistical inference. Journal of the American
+#'   Statistical Association, 22(158), 209-212.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' dry <- climaterisk_hazard(
+#'   "vegetative dry spell", "dry_spell", threshold = 1,
+#'   duration = 7, vulnerability = list(vegetative = 1),
+#'   hazard_id = "dry_vegetative")
+#' sw <- climaterisk_sowing(
+#'   w, crop, list(heat, dry),
+#'   c("01-15", "02-01", "02-15", "03-01"),
+#'   completion_min = 0.75, deadline = 120)
+#' sw$window
 climaterisk_sowing <- function(
   x,
   crop = NULL,
@@ -192,7 +238,11 @@ climaterisk_sowing <- function(
 
   completion <- climaterisk_completion(weather, crop, sowing_dates,
     deadline = dots$deadline, fatal_hazards = dots$fatal_hazards)
-  candidates <- completion$summary[, c(".site_id","sowing_key","crop_id","cultivar","n","probability","lower","upper"), drop=FALSE]
+  cand_cols <- intersect(c(".site_id","sowing_key","crop_id","cultivar","n","probability","se","mc_se","lower","upper","status"), names(completion$summary))
+  candidates <- completion$summary[, cand_cols, drop=FALSE]
+  if ("se" %in% names(candidates)) names(candidates)[names(candidates)=="se"] <- "completion_se"
+  if ("mc_se" %in% names(candidates)) names(candidates)[names(candidates)=="mc_se"] <- "completion_mc_se"
+  if ("status" %in% names(candidates)) names(candidates)[names(candidates)=="status"] <- "completion_status"
   names(candidates)[names(candidates)=="probability"] <- "completion_probability"
   names(candidates)[names(candidates)=="lower"] <- "completion_lower"
   names(candidates)[names(candidates)=="upper"] <- "completion_upper"
@@ -227,7 +277,7 @@ climaterisk_sowing <- function(
   }
   risk_long <- if (length(risk_rows)) tibble::as_tibble(do.call(rbind,risk_rows)) else tibble::tibble(.site_id=character(),sowing_key=character(),n=integer(),events=integer(),probability=double(),lower=double(),upper=double(),hazard_id=character())
   candidates <- .acr_widen_risk(risk_long, candidates)
-  metric_names <- c("completion_probability", grep("^risk_", names(candidates), value=TRUE))
+  metric_names <- c("completion_probability", .acr_risk_metric_cols(names(candidates)))
 
   cons <- .acr_normalize_constraints(constraints, metric_names)
   if (!is.null(completion_min)) cons <- rbind(cons, data.frame(metric="completion_probability",operator=">=",value=completion_min))

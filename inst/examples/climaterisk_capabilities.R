@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 read_demo <- function(name) {
   read.csv(system.file("extdata", name, package = "agriClimateRisk"))
 }

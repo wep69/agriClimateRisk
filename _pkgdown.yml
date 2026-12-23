@@ -1,0 +1,124 @@
+# pkgdown configuration for agriClimateRisk (development version).
+# No site is live and no URL is claimed: `url:` is intentionally
+# absent until the publication gate creates the repository/site.
+# This file is excluded from the built tarball via .Rbuildignore.
+# The reference index below covers every exported object exactly
+# once (37 exports: 4 S7 classes + 33 functions), plus the package
+# page and the plot methods page; validated programmatically in
+# Fase 4 (see the phase report). Building the site is a separate
+# gate and is not asserted here.
+template:
+  bootstrap: 5
+
+home:
+  title: agriClimateRisk
+  description: >
+    Stage-aware agroclimatic risk analysis for crops (development
+    version; not published, tagged or submitted to CRAN).
+
+reference:
+  - title: Package and diagnostics
+    desc: >
+      Package overview, capability registry and installation/plan
+      diagnostics.
+    contents:
+      - agriClimateRisk-package
+      - climaterisk_capabilities
+      - climaterisk_doctor
+  - title: Specification classes (S7)
+    desc: >
+      Validated crop, hazard, plan and scenario specifications.
+      Prefer the constructor functions below.
+    contents:
+      - AcrCrop
+      - AcrHazard
+      - AcrPlan
+      - AcrScenarioSpec
+  - title: Weather, QC, crop and phenology
+    contents:
+      - climaterisk_weather
+      - climaterisk_qc
+      - climaterisk_crop
+      - climaterisk_hazard
+      - climaterisk_plan
+      - climaterisk_indices
+      - climaterisk_stage
+      - climaterisk_balance
+  - title: Hazards, probability and decisions
+    contents:
+      - climaterisk_extremes
+      - climaterisk_probability
+      - climaterisk_compound
+      - climaterisk_completion
+      - climaterisk_sowing
+      - climaterisk_compare
+      - climaterisk_uncertainty
+  - title: Interpretation
+    desc: >
+      Tables and plots that always draw the stored uncertainty
+      labelled by kind.
+    contents:
+      - climaterisk_table
+      - plot.acr
+  - title: Spatial, ZARC, scenarios and verification
+    contents:
+      - climaterisk_map
+      - climaterisk_zarc
+      - climaterisk_scenario
+      - climaterisk_forecast
+  - title: Workflows and reporting
+    contents:
+      - climaterisk_workflow
+      - climaterisk_report
+  - title: Bayesian layer and new techniques
+    desc: >
+      Beta-binomial partial pooling, optional brms hierarchical
+      models, non-stationary extremes, copula dependence, conformal
+      calibration, ensemble partition/storylines and guard-railed
+      bias adjustment.
+    contents:
+      - climaterisk_bayes_risk
+      - climaterisk_bayes_brms
+      - climaterisk_extremes_trend
+      - climaterisk_pot
+      - climaterisk_dependence
+      - climaterisk_conformal
+      - climaterisk_partition
+      - climaterisk_storylines
+      - climaterisk_bias_adjust
+
+articles:
+  - title: Foundations
+    contents:
+      - v00-overview
+      - v01-weather-qc-units
+      - v02-crop-profiles-phenology
+      - v03-thermal-basic-indices
+  - title: Hazards and stage risk
+    contents:
+      - v04-water-balance-dry-spells
+      - v05-heat-cold-extremes
+      - v06-stage-specific-risk
+      - v07-sowing-windows-cycle-completion
+      - v08-compound-events
+      - v09-disease-lodging
+      - v10-uncertainty
+  - title: Space, ZARC and scenarios
+    contents:
+      - v11-spatial-risk
+      - v12-zarc-interoperability
+      - v13-climate-scenarios
+      - v14-bias-adjustment-ensembles
+  - title: Crop models, hindcasts and workflows
+    contents:
+      - v15-crop-model-interoperability
+      - v16-external-phenology-adapters
+      - v17-seasonal-hindcasts
+      - v18-probabilistic-verification
+      - v19-auditable-workflows
+      - v20-reproducible-reporting
+      - v21-performance-provenance
+  - title: Validation and Bayesian techniques
+    contents:
+      - v22-release-validation
+      - v23-bayesian-new-techniques

@@ -26,6 +26,34 @@
 #' @param ... Reserved.
 #' @return An `acr_stage` object.
 #' @export
+#' @seealso [climaterisk_crop()], [climaterisk_extremes()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_stage.R`.
+#' @references
+#'
+#'   McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+#'   one equation, two interpretations. Agricultural and Forest
+#'   Meteorology, 87(4), 291-300.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' ph <- climaterisk_stage(w, crop, as.Date("2022-02-01"),
+#'                         method = "thermal_time")
+#' summary(ph)
 climaterisk_stage <- function(
   x,
   crop,
@@ -40,7 +68,7 @@ climaterisk_stage <- function(
   if (!.acr_is_crop(crop)) .acr_abort("{.arg crop} must be an AcrCrop.")
   method <- .acr_match_arg(method, c("auto", "thermal_time", "thermal_photoperiod", "external"), "method")
   if (method == "auto") method <- if (is.null(external)) "thermal_time" else "external"
-  if (method == "thermal_photoperiod") .acr_abort("Method 'thermal_photoperiod' remains reserved in version 0.7.0.")
+  if (method == "thermal_photoperiod") .acr_abort("Method 'thermal_photoperiod' remains reserved in the current version.")
   if (method == "external") {
     if (is.null(external)) .acr_abort("method='external' requires {.arg external}.")
     imp <- .acr_cropmodel_import(external, crop, sowing_date, x, allow_incomplete=allow_incomplete)

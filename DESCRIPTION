@@ -1,7 +1,7 @@
 Package: agriClimateRisk
 Type: Package
 Title: Stage-Aware Agroclimatic Risk Analysis for Crops
-Version: 1.0.0
+Version: 1.2.0
 Authors@R: c(
     person("Walter Esfrain", "Pereira",
            email = "walterufpb@yahoo.com.br",
@@ -23,20 +23,33 @@ Description: Provides auditable tools for agroclimatic risk analysis conditioned
     spatial risk layers, imports and compares ZARC planting-risk tables,
     compares reference and future climate ensembles with optional bias
     adjustment, imports crop-model phenology and state outputs, verifies
-    probabilistic seasonal hindcasts, orchestrates auditable workflows, and
-    produces reproducible reports without recomputing scientific results. The
+    probabilistic seasonal hindcasts, orchestrates auditable workflows,
+    produces reproducible reports without recomputing scientific results,
+    presents interpretation tables and plots that always draw the stored
+    uncertainty labelled by kind, and adds a Bayesian and new-techniques
+    layer (beta-binomial partial pooling, optional hierarchical logistic
+    models via brms, non-stationary GEV and peaks-over-threshold return
+    levels, copula dependence, conformal calibration, ensemble variance
+    partition and storylines, and guard-railed bias adjustment). The
     package preserves the separation among climate indicators, hazards,
     vulnerability, and agronomic risk.
 License: MIT + file LICENSE
+Date: 2026-12-23
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports:
     S7 (>= 0.2.2),
     cli,
+    graphics,
+    grDevices,
+    stats,
     tibble,
+    tools,
+    utils,
     vctrs
 Suggests:
     apsimx,
+    brms,
     chillR,
     DSSAT,
     extRemes,

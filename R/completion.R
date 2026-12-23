@@ -63,12 +63,44 @@
 #'   available, otherwise 365 days, and the choice is recorded.
 #' @param fatal_hazards Optional list of `AcrHazard` objects. Any detected event
 #'   before the biological cycle terminates (maturity when completed, otherwise the deadline) can be treated as an independent failure mechanism.
-#' @param by Replicate identifier. Version 0.7.0 implements historical `year`.
+#' @param by Replicate identifier. The current version implements historical `year`.
 #' @param conf Interval level.
 #' @param interval `wilson` or `beta` interval for completion probability.
-#' @param ... Reserved for later completion-engine extensions in version 0.7.0.
+#' @param ... Reserved for later completion-engine extensions in the current version.
 #' @return An S3 `acr_completion` object.
 #' @export
+#' @seealso [climaterisk_crop()], [climaterisk_sowing()], [climaterisk_compare()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_completion.R`.
+#' @references
+#'
+#'   McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+#'   one equation, two interpretations. Agricultural and Forest
+#'   Meteorology, 87(4), 291-300.
+#'
+#'   Wilson, E. B. (1927). Probable inference, the law of
+#'   succession, and statistical inference. Journal of the American
+#'   Statistical Association, 22(158), 209-212.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' comp <- climaterisk_completion(w, crop, c("02-01", "03-01"),
+#'                                deadline = 120)
+#' summary(comp)
 climaterisk_completion <- function(
   x,
   crop,
@@ -91,10 +123,10 @@ climaterisk_completion <- function(
     .acr_abort("{.arg fatal_hazards} must be NULL or a list of AcrHazard objects.")
   }
 
-  if (length(list(...))) .acr_abort("Additional completion-engine arguments are reserved in version 0.7.0; {.arg ...} must be empty.")
+  if (length(list(...))) .acr_abort("Additional completion-engine arguments are reserved in the current version; {.arg ...} must be empty.")
   if (length(fatal_hazards)) {
     unavailable <- vapply(fatal_hazards, function(h) !h@variable %in% names(x$data), logical(1))
-    if (any(unavailable)) .acr_abort("Fatal hazards in version 0.7.0 must be directly evaluable from weather data. Water-balance terminal hazards are not yet supported by climaterisk_completion().")
+    if (any(unavailable)) .acr_abort("Fatal hazards in the current version must be directly evaluable from weather data. Water-balance terminal hazards are not yet supported by climaterisk_completion().")
   }
 
   stage <- climaterisk_stage(x, crop, sowing_dates, allow_incomplete = TRUE, return_daily = FALSE)
@@ -167,7 +199,10 @@ climaterisk_completion <- function(
       .site_id = zz$.site_id[1], sowing_key = zz$sowing_key[1],
       crop_id = crop@crop_id, cultivar = crop@cultivar,
       n = n, completed = k, probability = k / n,
-      lower = ci[1], upper = ci[2],
+      estimate = if (interval == "beta") (k + 1) / (n + 2) else k / n,
+      se = sqrt((k/n) * (1 - k/n) / n), mc_se = NA_real_,
+      lower = ci[1], upper = ci[2], conf = conf, interval_method = interval,
+      status = .acr_prob_status(k, n, 10L),
       median_days_to_maturity = if (all(is.na(zz$days_to_maturity))) NA_real_ else stats::median(zz$days_to_maturity, na.rm = TRUE)
     )
   }

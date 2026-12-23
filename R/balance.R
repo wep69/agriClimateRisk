@@ -60,16 +60,46 @@
 #' @param x `acr_weather` object containing daily precipitation and the variables required by the selected ET0 method.
 #' @param crop `AcrCrop` with `water` parameters. `water$kc` and `water$p` default to 1 and 0.5 when absent; root depth may be supplied by crop or soil.
 #' @param soil Named list with `theta_fc`, `theta_wp`, and `root_depth_m` unless root depth is supplied by the crop.
-#' @param method Water-balance method. Version 0.7.0 implements `fao56` and `bucket` as the same auditable depletion kernel; `backend` is reserved.
+#' @param method Water-balance method. The current version implements `fao56` and `bucket` as the same auditable depletion kernel; `backend` is reserved.
 #' @param et0 ET0 method: FAO-56 Penman-Monteith, Hargreaves, or a provided series.
 #' @param irrigation Numeric scalar/vector in mm day-1.
 #' @param initial_depletion Initial root-zone depletion in mm.
 #' @param runoff Numeric scalar/vector in mm day-1.
 #' @param capillary_rise Numeric scalar/vector in mm day-1.
-#' @param backend `native` in version 0.7.0. `pyfao56` is reserved for later cross-validation.
+#' @param backend `native` in the current version. `pyfao56` is reserved for later cross-validation.
 #' @param ... For `et0='provided'`, supply `et0_values`; for FAO-56 PM supply `elevation_m` when not stored in crop/soil metadata and optionally `wind_height_m` if wind is not already measured/standardized at 2 m.
 #' @return An S3 `acr_balance` object containing the daily balance and closure diagnostics.
 #' @export
+#' @seealso [climaterisk_weather()], [climaterisk_crop()], [climaterisk_extremes()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_balance.R`.
+#' @references
+#'
+#'   Allen, R. G. et al. (1998). Crop evapotranspiration: guidelines
+#'   for computing crop water requirements. FAO Irrigation and Drainage
+#'   Paper 56. Food and Agriculture Organization of the United Nations.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station", lon = "lon", lat = "lat",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip",
+#'                 rh = "rh", wind = "wind", radiation = "radiation"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm", rh = "%",
+#'             wind = "m/s", radiation = "MJ/m2/day"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(stage_id = c("veg", "flower", "fill",
+#'                                    "maturity"),
+#'                       thermal_end = c(400, 800, 1200, 1600)),
+#'   thermal = list(tbase = 10, tupper = 35),
+#'   water = list(kc = 1.05, p = 0.5, root_depth_m = 1),
+#'   source = "synthetic teaching")
+#' b <- climaterisk_balance(
+#'   w, crop, list(theta_fc = 0.30, theta_wp = 0.15,
+#'                 elevation_m = 600), et0 = "hargreaves")
+#' head(as.data.frame(b))
 climaterisk_balance <- function(
   x,
   crop,

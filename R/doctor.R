@@ -17,6 +17,18 @@
 #'   verbose = TRUE
 #' )
 #' @export
+#' @seealso [climaterisk_capabilities()], [climaterisk_plan()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_doctor.R`.
+#' @references
+#'
+#'   Pereira, W. E. and Pereira Martinez, M. H. (2026).
+#'   agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops.
+#'   R package version 1.2.0 (see DESCRIPTION and NEWS).
+#' @examples
+#'
+#' d <- climaterisk_doctor(verbose = FALSE)
+#' d
 climaterisk_doctor <- function(plan=NULL,features=NULL,python=FALSE,system=TRUE,verbose=TRUE) {
   checks<-list(); k<-0L
   add<-function(id,status,message){k<<-k+1L;checks[[k]]<<-tibble::tibble(check=id,status=status,message=message)}

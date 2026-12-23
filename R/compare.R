@@ -117,6 +117,50 @@
 #' @param labels Optional unique labels for the compared objects.
 #' @return An S3 `acr_comparison` object.
 #' @export
+#' @seealso [climaterisk_completion()], [climaterisk_sowing()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_compare.R`.
+#' @references
+#'
+#'   Pareto, V. (1896). Cours d'economie politique. Rouge.
+#'   (Non-dominated solutions are used here only with declared objectives
+#'   and constraints; no preference is inferred.)
+#'
+#'   Wilson, E. B. (1927). Probable inference, the law of
+#'   succession, and statistical inference. Journal of the American
+#'   Statistical Association, 22(158), 209-212.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' late <- climaterisk_crop(
+#'   "maize", "late_demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(60, 180, 260, 360, 500)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 160),
+#'   source = "synthetic teaching profile")
+#' ce <- climaterisk_completion(w, crop, c("02-01", "03-01"),
+#'                              deadline = 120)
+#' cl <- climaterisk_completion(w, late, c("02-01", "03-01"),
+#'                              deadline = 120)
+#' climaterisk_compare(ce, cl, metric = "completion",
+#'                     labels = c("early", "late"))
 climaterisk_compare <- function(
   ...,
   metric = c("risk","completion","window","scenario_change"),
@@ -132,7 +176,7 @@ climaterisk_compare <- function(
   rank<-.acr_match_arg(rank,c("none","pareto"),"rank")
   if(!is.numeric(conf)||length(conf)!=1L||!is.finite(conf)||conf<=0||conf>=1) .acr_abort("{.arg conf} must lie in (0,1).")
   cls<-vapply(objects,function(z)class(z)[1],character(1))
-  if(length(unique(cls))!=1L) .acr_abort("All compared objects must share the same primary result class in version 0.7.0.")
+  if(length(unique(cls))!=1L) .acr_abort("All compared objects must share the same primary result class in the current version.")
   if(is.null(labels)) labels<-paste0("object_",seq_along(objects))
   if(!is.character(labels)||length(labels)!=length(objects)||anyNA(labels)||any(!nzchar(labels))||anyDuplicated(labels)) .acr_abort("{.arg labels} must be unique non-empty labels matching the number of objects.")
   tabs<-lapply(seq_along(objects),function(i){z<-.acr_compare_source(objects[[i]],metric);z$.label<-labels[i];z})
@@ -183,7 +227,7 @@ climaterisk_compare <- function(
 
   ranked<-NULL
   if(rank=="pareto"){
-    if(!all(vapply(objects,inherits,logical(1),"acr_sowing"))) .acr_abort("rank='pareto' is available for acr_sowing comparisons in version 0.7.0.")
+    if(!all(vapply(objects,inherits,logical(1),"acr_sowing"))) .acr_abort("rank='pareto' is available for acr_sowing comparisons in the current version.")
     rows<-lapply(seq_along(objects),function(i){
       o<-objects[[i]]
       w<-o$window

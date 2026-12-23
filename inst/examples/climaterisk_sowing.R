@@ -1,3 +1,4 @@
+library(agriClimateRisk)
 w0 <- utils::read.csv(system.file("extdata","acr_demo_semiarid.csv",package="agriClimateRisk"))
 w <- climaterisk_weather(w0, station="station", lon="lon", lat="lat",
   variables=c(tmin="tmin",tmax="tmax",precip="precip",rh="rh",wind="wind",radiation="radiation"),

@@ -1,3 +1,22 @@
+> **Historical document (banner added 2026-12-23, Fase 4).** This file
+> records the 1.0.0 source snapshot, whose runtime validation had not
+> run at the time ("NOT RUN" below) and which was never tagged or
+> submitted to CRAN (the public repository still carries that
+> snapshot; version 1.2.0 publication is pending its own gate).
+> Statements below about a frozen/stable
+> 1.0.0, static-audit PASS, example/vignette counts and hash seals
+> describe that snapshot only and are superseded by
+> `RELEASE_STATUS.md` (version 1.2.0, final version closed
+> 2026-12-23, publication pending its own gate; Fases 1-4
+> validated by execution) and by `NEWS.md` /
+> `inst/REFERENCE_NOTES.md` in the installed package. Kept in the
+> repository as history; excluded from the built tarball.
+
+> The current vignette set is v00-v23 with executed examples; see
+> `_pkgdown.yml` for the article index and the Fase 4 vignette audit
+> for the chunk audit; no `eval = FALSE` remains (guarded
+> optional-backend chunks declare their skip).
+
 # Vignette organization for agriClimateRisk 1.0.0
 
 Recommended reading order follows the scientific workflow from data foundations to complete release validation.

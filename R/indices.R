@@ -70,6 +70,37 @@
 #'   ...
 #' )
 #' @export
+#' @seealso [climaterisk_weather()], [climaterisk_crop()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_indices.R`.
+#' @references
+#'
+#'   McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+#'   one equation, two interpretations. Agricultural and Forest
+#'   Meteorology, 87(4), 291-300.
+#'
+#'   IPCC (2021). Climate Change 2021: The Physical Science Basis.
+#'   Annex VI: Climatic impact-driver and extreme indices. Cambridge
+#'   University Press.
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' idx <- climaterisk_indices(w, "gdd", crop = crop, by = "year")
+#' as.data.frame(idx)
 climaterisk_indices <- function(
   x,
   indices = c("gdd"),
@@ -82,7 +113,7 @@ climaterisk_indices <- function(
   ...
 ) {
   by <- .acr_match_arg(by, c("day", "stage", "season", "year"), "by")
-  if (by == "season") .acr_abort("Version 0.7.0 does not infer season boundaries. Use by = 'year' or by = 'stage'; explicit crop-season definitions are added in a later decision layer.")
+  if (by == "season") .acr_abort("The current version does not infer season boundaries. Use by = 'year' or by = 'stage'; explicit crop-season definitions are added in a later decision layer.")
   backend <- .acr_match_arg(backend, c("auto", "native", "chillR", "SPEI", "climatrends"), "backend")
   na_policy <- .acr_match_arg(na_policy, c("propagate", "threshold", "omit"), "na_policy")
   if (!is.list(method)) .acr_abort("{.arg method} must be a list.")

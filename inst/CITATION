@@ -1,12 +1,34 @@
 citHeader("To cite agriClimateRisk in publications, use:")
 
+# The version and date below are read from the installed DESCRIPTION
+# at citation time, so they always declare the exact build being
+# cited. Version 1.2.0 is the final version closed on 2026-12-23;
+# publication is pending its own approval gate, so no DOI or
+# canonical URL is claimed yet: the package is not published, tagged
+# or submitted to CRAN as of this version (see NEWS and
+# inst/REFERENCE_NOTES.md).
+meta <- suppressWarnings(
+  utils::packageDescription("agriClimateRisk"))
+# packageDescription() returns NA (not a list) when the package is
+# not installed, e.g. during R CMD check incoming-feasibility.
+if (!is.list(meta)) meta <- list()
+version <- if (is.null(meta$Version)) "1.2.0" else meta$Version
+year <- if (!is.null(meta$Date)) substr(meta$Date, 1, 4) else "2026"
+
 bibentry(
   bibtype = "Manual",
-  title = "agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops",
+  title = paste0("agriClimateRisk: Stage-Aware Agroclimatic Risk ",
+                 "Analysis for Crops"),
   author = c(
-    person("Walter Esfrain", "Pereira"),
-    person("Magali Haidee", "Pereira Martinez")
+    person("Walter Esfrain", "Pereira",
+           email = "walterufpb@yahoo.com.br",
+           comment = c(ORCID = "0000-0003-1085-0191")),
+    person("Magali Haidee", "Pereira Martinez",
+           comment = c(ORCID = "0009-0009-5419-959X"))
   ),
-  year = "2026",
-  note = "R package version 1.0.0"
+  year = year,
+  note = paste0("R package version ", version,
+                " (final version closed 2026-12-23; publication ",
+                "pending, not published yet; no DOI or ",
+                "canonical URL claimed)")
 )

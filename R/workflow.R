@@ -104,7 +104,7 @@
 #' Execute an auditable agriClimateRisk workflow
 #'
 #' Runs selected public analysis layers from an [AcrPlan] while preserving every
-#' intermediate result. Version 0.9.0 is a sequential orchestrator: it does not
+#' intermediate result. The current version is a sequential orchestrator: it does not
 #' hide scientific choices, infer soil parameters, or silently run scenario
 #' members that are not present in the plan.
 #'
@@ -129,6 +129,39 @@
 #' @return An S3 `acr_workflow` containing plan, dependency graph, intermediate
 #'   results, timings, warnings, cache metadata, and provenance.
 #' @export
+#' @seealso [climaterisk_plan()], [climaterisk_report()], [climaterisk_doctor()]
+#'   Extended executable examples are installed in
+#'   `inst/examples/climaterisk_workflow.R`.
+#' @references
+#'
+#'   Pereira, W. E. and Pereira Martinez, M. H. (2026).
+#'   agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops.
+#'   R package version 1.2.0 (see DESCRIPTION and NEWS).
+#' @examples
+#'
+#' w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+#'                            package = "agriClimateRisk"))
+#' w <- climaterisk_weather(
+#'   w0, station = "station",
+#'   variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+#'   units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+#' crop <- climaterisk_crop(
+#'   "maize", "demo",
+#'   stages = data.frame(
+#'     stage_id = c("emergence", "vegetative", "flowering",
+#'                  "grain_fill", "maturity"),
+#'     thermal_end = c(50, 150, 200, 250, 300)),
+#'   thermal = list(tbase = 10, tupper = 30),
+#'   metadata = list(max_cycle_days = 120),
+#'   source = "synthetic teaching profile")
+#' heat <- climaterisk_hazard(
+#'   "flowering heat", "heat", threshold = 36, duration = 2,
+#'   vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+#' plan <- climaterisk_plan(w, crop, list(heat),
+#'                          sowing_dates = c("01-15", "02-01"))
+#' flow <- climaterisk_workflow(plan, completion = TRUE,
+#'                              probability = TRUE)
+#' names(flow$results)
 climaterisk_workflow <- function(
   plan,
   stages = TRUE,
@@ -293,6 +326,7 @@ climaterisk_workflow <- function(
   if (isTRUE(probability)) {
     pa <- .acr_workflow_args(dots, "probability")
     .acr_workflow_reject_reserved(pa, "x", "probability")
+    if (is.null(pa$group_by)) pa$group_by <- c("hazard_id","stage_id",".site_id","sowing_key")
     prs <- list()
     for (hid in names(results$extremes)) {
       prs[[hid]] <- run_step(
