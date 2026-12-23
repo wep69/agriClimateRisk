@@ -19,7 +19,8 @@ climaterisk_indices(
 \arguments{
 \item{x}{`acr_weather` or `acr_qc` object.}
 
-\item{indices}{Registered indices: `gdd`, `tmean`, `precip_total`, `rain_days`, `tmin_mean`, `tmax_mean`.}
+\item{indices}{Registered indices: `gdd`, `tmean`, `precip_total`, `rain_days`,
+`tmin_mean`, `tmax_mean`.}
 
 \item{crop}{Optional `AcrCrop`; supplies default thermal parameters to GDD.}
 
@@ -40,4 +41,38 @@ An `acr_index` object.
 }
 \description{
 Compute growing degree days and basic weather indices
+}
+\references{
+McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+one equation, two interpretations. Agricultural and Forest
+Meteorology, 87(4), 291-300.
+
+IPCC (2021). Climate Change 2021: The Physical Science Basis.
+Annex VI: Climatic impact-driver and extreme indices. Cambridge
+University Press.
+}
+\seealso{
+\code{\link{climaterisk_weather}}, \code{\link{climaterisk_crop}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_indices.R}.
+}
+\examples{
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+idx <- climaterisk_indices(w, "gdd", crop = crop, by = "year")
+as.data.frame(idx)
 }

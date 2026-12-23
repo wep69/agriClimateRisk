@@ -45,3 +45,24 @@ An `acr_qc` object.
 QC is non-destructive by default. Repair only occurs when `action = "repair"`
 and an explicit imputation strategy is supplied.
 }
+\references{
+IPCC (2021). Climate Change 2021: The Physical Science Basis.
+Annex VI: Climatic impact-driver and extreme indices. Cambridge
+University Press.
+}
+\seealso{
+\code{\link{climaterisk_weather}}, \code{\link{climaterisk_doctor}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_qc.R}.
+}
+\examples{
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+q <- climaterisk_qc(w)
+summary(q)
+}

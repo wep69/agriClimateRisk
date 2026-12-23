@@ -25,3 +25,24 @@ climaterisk_hazard(
 \item{hazard_id}{Stable identifier.}
 \item{validate}{Run S7 validation.}}
 \value{An S7 \code{AcrHazard} object.}
+\references{
+IPCC (2021). Climate Change 2021: The Physical Science Basis.
+Annex VI: Climatic impact-driver and extreme indices. Cambridge
+University Press.
+
+Zscheischler, J. et al. (2018). Future climate risk from
+compound events. Nature Climate Change, 8, 469-477.
+}
+\seealso{
+\code{\link{AcrHazard}}, \code{\link{climaterisk_extremes}},
+\code{\link{climaterisk_compound}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_hazard.R}.
+}
+\examples{
+heat <- climaterisk_hazard(
+  "flowering heat", "heat", threshold = 36, duration = 2,
+  vulnerability = list(flowering = 1), hazard_id = "heat_flowering")
+heat@type
+}

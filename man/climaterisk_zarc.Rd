@@ -23,14 +23,18 @@ climaterisk_zarc(
 }
 \arguments{
 \item{source}{One of \code{bundled}, \code{file}, or \code{official}.}
-\item{path}{Local CSV path for \code{source="file"} or explicit official URL override for \code{source="official"}.}
+\item{path}{Local CSV path for \code{source="file"} or explicit official URL override
+for \code{source="official"}.}
 \item{crop}{Crop name or official crop code filter.}
 \item{uf}{Brazilian state abbreviation filter.}
 \item{municipality}{Municipality name filter.}
-\item{soil_class}{Official soil code or Arenoso, Textura Media, Argiloso, AD1 through AD6.}
-\item{cycle_group}{Official cycle code, Perene, Semiperene, or Grupo I through Grupo VI.}
+\item{soil_class}{Official soil code or Arenoso, Textura Media, Argiloso, AD1 through
+AD6.}
+\item{cycle_group}{Official cycle code, Perene, Semiperene, or Grupo I through Grupo
+VI.}
 \item{season}{Season in \code{YYYY/YYYY} form.}
-\item{compare}{Optional \code{acr_sowing} result for planting-window inclusion comparison.}
+\item{compare}{Optional \code{acr_sowing} result for planting-window inclusion
+comparison.}
 \item{cache}{Cache an optional official download in the R user cache.}
 \item{...}{Reserved for later ZARC schema extensions.}
 }
@@ -44,4 +48,23 @@ For an \code{acr_sowing} comparison, agreement means only that the package
 feasibility classification and the presence or absence of the corresponding
 ZARC decendio are the same. It does not imply methodological equivalence and
 does not reproduce official ZARC.
+}
+\references{
+Ministerio da Agricultura e Pecuaria (MAPA), Brazil.
+Zoneamento Agricola de Risco Climatico (ZARC), Tabua de Risco
+(open-data portal). The bundled fixture is synthetic and is not an
+official ZARC recommendation.
+}
+\seealso{
+\code{\link{climaterisk_sowing}}, \code{\link{climaterisk_report}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_zarc.R}.
+}
+\examples{
+z <- climaterisk_zarc(source = "bundled", crop = "MILHO_DEMO",
+                      uf = "PB", municipality = "MUNICIPIO_DEMO",
+                      soil_class = "AD4", cycle_group = "Grupo I",
+                      season = "2026/2027")
+summary(z)
 }

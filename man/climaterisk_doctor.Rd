@@ -17,7 +17,8 @@ climaterisk_doctor(
 
 \item{features}{Optional features to inspect.}
 
-\item{python}{Inspect optional Python tooling used by xsdba scenario and xskillscore forecast-verification backends.}
+\item{python}{Inspect optional Python tooling used by xsdba scenario and xskillscore
+forecast-verification backends.}
 
 \item{system}{Inspect R/platform details.}
 
@@ -28,4 +29,19 @@ An `acr_doctor` object.
 }
 \description{
 This function only inspects; it never installs packages or changes the system.
+}
+\references{
+Pereira, W. E. and Pereira Martinez, M. H. (2026).
+agriClimateRisk: Stage-Aware Agroclimatic Risk Analysis for Crops.
+R package version 1.2.0 (see DESCRIPTION and NEWS).
+}
+\seealso{
+\code{\link{climaterisk_capabilities}}, \code{\link{climaterisk_plan}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_doctor.R}.
+}
+\examples{
+d <- climaterisk_doctor(verbose = FALSE)
+d
 }

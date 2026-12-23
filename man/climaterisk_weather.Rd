@@ -20,7 +20,7 @@ climaterisk_weather(
 )
 }
 \arguments{
-\item{data}{A data frame or tibble. Version 0.7.0 focuses on tabular inputs.}
+\item{data}{A data frame or tibble. The current version focuses on tabular inputs.}
 
 \item{date}{Name of the date column.}
 
@@ -49,4 +49,25 @@ An S3 object of class `acr_weather`.
 Creates an auditable weather object without imputing or silently repairing
 observations. Temperature is standardized to degrees Celsius and
 precipitation to millimetres when conversion is explicitly supported.
+}
+\references{
+IPCC (2021). Climate Change 2021: The Physical Science Basis.
+Annex VI: Climatic impact-driver and extreme indices. Cambridge
+University Press.
+}
+\seealso{
+\code{\link{climaterisk_qc}}, \code{\link{climaterisk_indices}},
+\code{\link{climaterisk_plan}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_weather.R}.
+}
+\examples{
+w0 <- read.csv(system.file("extdata", "acr_demo_semiarid.csv",
+                           package = "agriClimateRisk"))
+w <- climaterisk_weather(
+  w0, station = "station",
+  variables = c(tmin = "tmin", tmax = "tmax", precip = "precip"),
+  units = c(tmin = "degC", tmax = "degC", precip = "mm"))
+w
 }

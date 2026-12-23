@@ -31,7 +31,8 @@ climaterisk_crop(
 
 \item{thermal}{Thermal-time parameters, including `tbase` and optionally `tupper`.}
 
-\item{photoperiod, vernalization, chill, water}{Optional future-compatible process specifications.}
+\item{photoperiod, vernalization, chill, water}{Optional future-compatible process
+specifications.}
 
 \item{vulnerability}{Stage-specific vulnerability metadata.}
 
@@ -46,4 +47,27 @@ An S7 `AcrCrop` object.
 }
 \description{
 Define a validated crop or cultivar
+}
+\references{
+McMaster, G. S. and Wilhelm, W. W. (1997). Growing degree-days:
+one equation, two interpretations. Agricultural and Forest
+Meteorology, 87(4), 291-300.
+}
+\seealso{
+\code{\link{AcrCrop}}, \code{\link{climaterisk_stage}}, \code{\link{climaterisk_plan}}
+
+Extended executable examples are installed
+in \file{inst/examples/climaterisk_crop.R}.
+}
+\examples{
+crop <- climaterisk_crop(
+  "maize", "demo",
+  stages = data.frame(
+    stage_id = c("emergence", "vegetative", "flowering",
+                 "grain_fill", "maturity"),
+    thermal_end = c(50, 150, 200, 250, 300)),
+  thermal = list(tbase = 10, tupper = 30),
+  metadata = list(max_cycle_days = 120),
+  source = "synthetic teaching profile")
+crop@stages
 }
